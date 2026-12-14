@@ -1,0 +1,25 @@
+# Galerians Ash Recomp v0.1.0 — First Windows Preview
+
+Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launcher builds a native game on your PC from your own disc.
+
+> **USA PlayStation 2 disc required.** Use an `.iso` image of your own disc (`SLUS-20560`).
+
+### In this first release
+
+- The game is translated to native code and drawn through Direct3D 12 at 1 to 6 times the console's resolution, up to 4K and beyond.
+- The code the game loads from `DATA/OVER0.BD2` after it starts is translated too, from your own disc.
+- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 frames per second. The game runs at its original speed.
+- Six picture looks, HDR, quick saves on **F5** and **F8**, and a quick menu on **F1** for the settings and keys.
+- Keyboard, mouse and controller input, with every binding in `keys.ini`.
+- The launcher updates itself: it checks once a day, and accepts only releases signed with the project's key.
+
+### Download
+
+- **Windows x64.** Open the standalone EXE, click **Choose ISO…**, choose Standard or Portable and select a writable folder. First setup needs internet and about 2 GB beyond your image. [Windows launcher](https://github.com/desmou/GARecomp/releases/download/v0.1.0/Galerians-Ash-Recomp-Windows-x64.exe)
+- **RecompLauncher.** Extract the ZIP to a library folder, keeping the EXE and `recomplauncher.json` together, then choose **Add a build**. [Windows x64 ZIP](https://github.com/desmou/GARecomp/releases/download/v0.1.0/Galerians-Ash-Recomp-v0.1.0-Windows-x64.zip)
+- **Linux (experimental).** [Linux x64 archive](https://github.com/desmou/GARecomp/releases/download/v0.1.0/Galerians-Ash-Recomp-v0.1.0-Linux-x64.tar.gz)
+- **Source archives.** GitHub supplies the source for this tag. [Tagged source](https://github.com/desmou/GARecomp/tree/v0.1.0)
+
+### Known limitations
+
+Tested so far in automated, muted runs: the opening, the title, a new game and the first room. Sound, a complete playthrough, hands-on controller testing, AMD and Intel graphics cards and Windows 10 remain open. Widescreen and other controllers' button prompts are not available yet. [Player guide](https://github.com/desmou/GARecomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/GARecomp/blob/v0.1.0/THIRD_PARTY.md)

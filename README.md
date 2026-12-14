@@ -1,0 +1,155 @@
+# Galerians: Ash Recomp
+
+[![Windows preview 0.1.0](https://img.shields.io/badge/Windows_preview-v0.1.0-blue)](https://github.com/desmou/GARecomp/releases/tag/v0.1.0)
+[![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+
+**Galerians: Ash** for PlayStation 2 runs natively on PC using a copy you build from your own disc, at up to 4K and 240 frames per second, with optional HDR. Windows x64 is the supported platform for this preview; an experimental [Linux version](#linux) builds the game with your distribution's own compiler. [Download the Windows launcher](https://github.com/desmou/GARecomp/releases/download/v0.1.0/Galerians-Ash-Recomp-Windows-x64.exe) · [Linux archive](https://github.com/desmou/GARecomp/releases/download/v0.1.0/Galerians-Ash-Recomp-v0.1.0-Linux-x64.tar.gz) · [0.1.0 release notes](release/notes-0.1.0.md)
+
+> **USA PlayStation 2 disc required.** Use an `.iso` image of your own disc, serial `SLUS-20560`. Convert a CHD or CSO copy to ISO first. The launcher contains no game data.
+
+## What you need
+
+An Intel or AMD x64 PC with Windows 10 or 11, a graphics card with a Direct3D 12 driver, a writable install folder and about 2 GB free beyond your disc image. First setup needs internet: the launcher downloads its own compiler and build tools (about 350 MB) and compiles the game on your PC. Nothing else has to be installed.
+
+## Set it up
+
+### 1. Install the game
+
+1. Open **Galerians-Ash-Recomp-Windows-x64.exe** and click **Choose ISO…** when you’re ready to select your disc image.
+2. Choose **Standard** for a Start menu shortcut and account-based saves, or **Portable** to keep the game and saves together. Select a writable folder and click **Install**.
+3. Let the launcher check the disc and build the game. The status line names the current step, and **Build & updates → Open Log** shows the details. The build plays the opening and the first room of a new game by itself, without sound, to record the game's vector programs; this is the longest step.
+
+The installation keeps your disc image available to the game: as a link that takes no extra space when the image is on the same drive, or as a copy (another 4.5 GB) when it is on a different one.
+
+**Using RecompLauncher.** Extract the Windows x64 ZIP to a library folder, keeping the EXE and `recomplauncher.json` together. In RecompLauncher, enable **Settings → Developers → Developer tools**, then choose **Add a build** and select that folder. In Easy Setup, choose your USA disc image and start the build. Play opens the game directly, including offline after setup.
+
+Managed saves and settings live under `recompdata` in that library folder. For a local **Add a build** entry, copy `recompdata/Memory Cards/galerians.ps2` and `recompdata/keys.ini` to back them up. The disc image has 4,532,961,280 bytes and CRC32 `5524c811`. An image of another size is accepted when the game program on it is the retail one.
+
+### 2. Check the installation
+
+The Home button changes to **Play** when the game is ready. After playing and saving, a Portable installation contains these files.
+
+```text
+Galerians Ash Recomp.exe
+Data/
+  Installations/              Built game
+  Tools/                      Compiler and build tools
+  Memory Cards/galerians.ps2  Memory card
+  keys.ini                    Keys and graphics settings
+  states/                     Quick saves
+  logs/                       The game's logs
+```
+
+### 3. Play
+
+Press **Play**. The installed game can run offline. Save to the memory card from the game's own menus as on the console, or press **F5** for a quick save of the whole game and **F8** to load it.
+
+On the title screen the cursor starts on **Load Game**; press **Up** for **New Game**.
+
+### If something goes wrong
+
+- If the disc is rejected, the launcher says what it found. It accepts the USA disc `SLUS-20560` with its original game program, in `.iso` form.
+- If the build stops, open **Build & updates → Open Log**; the reason is at the end. Choose the image again to retry. Tools already downloaded are kept.
+- If a download fails, check the connection and any security software that blocks downloads from GitHub, python.org or frippery.org, then retry.
+- If setup says a folder’s path is too long, move the game folder nearer the drive root, such as `C:\Games`, and set it up again.
+- If a scene stutters the first time you see it, the game met a vector program that the test run during setup did not reach and compiled it on the spot. It is kept for the next time; **Build & updates → Rebuild game** builds everything recorded so far into the game.
+- If the picture cannot keep up, press **F1** and choose a lower resolution, or set **Frame rate** to Original.
+- If something looks or sounds wrong, press **F9**. It saves a problem report in the `reports` folder beside your saves. Reports contain game data: keep them private and describe the problem in words when you report it.
+
+### Linux
+
+The Linux version is experimental: it has no window of its own yet, and is set up and started from a terminal or the applications menu. It needs an x64 PC with a Vulkan graphics driver, about 2 GB free beyond your disc image, and these packages:
+
+| Distribution | Install command |
+| --- | --- |
+| Ubuntu 24.04, Debian 13 | `sudo apt install clang cmake ninja-build python3 libsdl2-dev pkg-config curl unzip libvulkan1 mesa-vulkan-drivers` |
+| Fedora | `sudo dnf install clang cmake ninja-build python3 SDL2-devel pkgconf curl unzip vulkan-loader mesa-vulkan-drivers` |
+| Arch | `sudo pacman -S --needed clang cmake ninja python sdl2 pkgconf curl unzip vulkan-icd-loader` |
+
+The compiler must be clang 17 or newer; Ubuntu 22.04 and Debian 12 need clang-18 and libc++-18-dev from apt.llvm.org. Then unpack **Galerians-Ash-Recomp-vX.Y.Z-Linux-x64.tar.gz** and run, in the unpacked folder:
+
+```sh
+./galerians-ash-recomp setup ~/Games/Galerians-Ash-USA.iso
+./galerians-ash-recomp
+```
+
+Setup checks the disc as on Windows, lists any missing package with the command that installs it, builds the game and adds **Galerians Ash Recomp** to the applications menu. `--portable` keeps the game and saves in a `Data` folder beside the launcher instead of `~/.local/share/galerians-ash-recomp`. `./galerians-ash-recomp help` lists the other commands. The Linux version has not been tested yet. HDR is not available on Linux.
+
+### Updating
+
+The standalone launcher updates itself. It checks once a day, or when you click **Build & updates → Check for Updates…**, shows the release notes, and downloads and installs the new launcher after verifying it against the project's update key. The new version then rebuilds the game from the disc image your installation kept. Your memory card, quick saves and settings stay. Clear **Check for launcher updates automatically** to turn the daily check off.
+
+## Saves and removal
+
+| Mode | Player data folder |
+| --- | --- |
+| Standard | `%APPDATA%\Galerians Ash Recomp\` |
+| Portable | `Data\` inside the chosen installation folder |
+| RecompLauncher | `recompdata\` in the library folder |
+| Linux | `~/.local/share/galerians-ash-recomp/`, or `Data/` beside a portable launcher |
+
+With the game and launcher closed, back up `Memory Cards\galerians.ps2`, `keys.ini` and `states`. To move a Portable installation, move the whole folder and reopen **Galerians Ash Recomp.exe**. To uninstall it, back up `Data` outside that folder first, then delete the folder. For Standard, remove the dedicated install folder and its Start menu shortcut. Your account retains the player data.
+
+## Graphics
+
+Choose the settings in the launcher's **Graphics** page, or press **F1** during play to open the quick menu over the paused game. Both write the same lines of `keys.ini`.
+
+- **Resolution** draws the game at 1 to 6 times the console's own resolution. 3× fills a 1080p screen, 4× a 1440p screen and 5× a 4K screen.
+- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off.
+- **Picture look** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** steps through the looks during play.
+- **Text and menus** sets how sharply the 2D parts are drawn above 1×.
+- **VSync**, **FPS counter**, **HDR** and **Window mode** work as in the other recomps of this family; **F11** or **Alt+Enter** switches fullscreen during play.
+
+Widescreen is not available for Galerians: Ash yet: the picture stays 4:3. Leave the quick menu's **Picture shape** at 4:3, since 16:9 only stretches the picture.
+
+## Controls
+
+A controller works as soon as it is plugged in; its buttons are those of the PlayStation pad in the same places. The keyboard and mouse stand for the pad's buttons as follows.
+
+| PlayStation button | Default keys |
+| --- | --- |
+| D-pad | Arrow keys |
+| Left stick | W, A, S, D |
+| Right stick | I, J, K, L |
+| Cross | Space, Enter |
+| Circle | E, middle mouse button |
+| Square | Left mouse button |
+| Triangle | Right mouse button |
+| L1 / R1 | Left Shift / F |
+| L2 / R2 | Q / R |
+| Start | Esc |
+| Select | Tab, Backspace |
+
+Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** picture look, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu. The game shows its own PlayStation button icons.
+
+## Known limitations
+
+This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A scene the setup's test run did not reach compiles its vector programs the first time it is shown, which can stutter once. Widescreen and other controllers' button prompts are not available yet. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
+
+## Building from source
+
+From a tagged source archive or a clean checkout, run the following in the folder containing `release/` with Python 3.11 or newer on Windows.
+
+```powershell
+python release/package.py --fetch-windows-tools
+```
+
+The packager verifies the pinned compiler download and writes the launcher, the RecompLauncher ZIP, the Linux archive and `SHA256SUMS` under `dist/`. `python3 release/package.py --linux-only` writes just the Linux archive. `python release/check_release.py dist/<release folder>` checks a release before it is uploaded. `python release/update_tools.py sign dist/<release folder>` signs a release with the maintainer's private key and writes the `appcast.xml` that is uploaded with it. The private key never leaves the maintainer's PC.
+
+
+## Contributing
+
+Report the launcher version, install mode, Windows version, GPU and driver, the place in the game, and steps to reproduce the issue. Keep disc images, generated game code, problem reports, saves and captures private. Remove personal paths from log excerpts.
+
+Submit original or appropriately licensed source with its notices and use synthetic test fixtures. Update the corresponding SHA-256 entries in `release/public-files.sha256` in the same commit; `python release/package.py --write-manifest` writes them from a reviewed working tree.
+
+```powershell
+python -m unittest discover -s tests -p "test_*.py"
+python release/package.py --check
+```
+
+## License
+
+Copyright © 2026 Galerians: Ash Recomp contributors. The project’s original code and documentation are licensed under the GNU General Public License, version 3 only (`GPL-3.0-only`). Third-party components retain their own licenses. [Project license](LICENSE) · [Upstream authors and component licenses](THIRD_PARTY.md)
+
+The game and its trademarks belong to their respective owners. This is an independent project unaffiliated with Enterbrain, Polygon Magic or Sony Interactive Entertainment.

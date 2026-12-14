@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Builds Galerians: Ash (USA) in one copy of ps2-native-recomp, from the disc image at games/galerians/disc.iso (or the image
+# given as the second argument, which port.sh links or copies there).
+#
+#   build_game.sh <tree> [<disc.iso>] [--no-explore]
+#
+# --no-explore   skip the test run: the vector programs of an earlier build are in games/galerians/vu1 already
+#
+# Between the tools' own output it prints "progress <0-1> <step>" lines, as the MMX8 and Contra launchers expect.
+set -euo pipefail
+exec 2>&1
+
+tree="${1:?usage: build_game.sh <tree> [<disc.iso>] [--no-explore]}"
+shift
+image=
+explore=1
+for option in "$@"; do
+  case "$option" in
+    --no-explore) explore=0 ;;
+    -*) echo "build_game.sh: unknown option $option"; exit 2 ;;
+    *) image="$(cd "$(dirname "$option")" && pwd)/$(basename "$option")" ;;
+  esac
+done
+here="$(cd "$(dirname "$0")" && pwd)"
+cd "$tree"
+name=galerians
+game="games/$name"
+runner="build/native-$name/ps2run"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) runner="$runner.exe" ;; esac
+py=python3; command -v python3 > /dev/null && python3 -c '' 2> /dev/null || py=python
+
+say() { echo "progress $1 $2"; }
+
+# The build never plays sound: the test run and the check at the end open no audio device.
+export SDL_AUDIODRIVER=dummy
+
+mkdir -p "$game"
+[ -n "$image" ] || image="$game/disc.iso"
+[ -e "$image" ] || { echo "No disc image: give one, or place it at $tree/$game/disc.iso"; exit 1; }
+"$py" -I "$here/check_disc.py" "$image"
+
+# Entry points the translator cannot find by reading the program alone. They are addresses only; the code at them comes
+# from the player's disc.
+touch "$game/entries.txt"
+sort -u "$here/galerians-entries.txt" "$game/entries.txt" | tr -d '\r' | grep -v '^$' > "$game/entries.new" || true
+mv -f "$game/entries.new" "$game/entries.txt"
+
+# The code overlay the game loads from DATA/OVER0.BD2 at 0x2E7000 (galerians_overlay.py).
+"$py" -I "$here/galerians_overlay.py" "$image" "$game"
+
+say 0.16 "Fetching the graphics and window libraries"
+bash scripts/setup.sh --native-only
+
+# The test run skips the opening film, picks New Game (the title's cursor starts on Load Game, so Up first) and Normal Mode,
+# skips the intro film, talks through the Family Program Room scene and walks about the first room, so the vector programs of
+# the menus and of gameplay are recorded and compiled into the build. Start is not pressed in gameplay: it opens the Serum menu.
+options=(--native-only)
+frames=10000
+if [ "$explore" = 1 ]; then
+  rm -rf "$game/shots"
+  options+=(--frames "$frames" --press 1300:start --press 1360:start --press 1420:start --press 1700:up --press 1760:cross
+            --press 2000:cross --press 2090:cross --press 2180:cross --press 2600:start --press 2720:start)
+  for ((f = 2800; f < 5000; f += 90)); do options+=(--press "$f:cross"); done
+  for ((f = 5000; f < frames; f += 400)); do
+    options+=(--press "$f:up:150" --press "$((f + 160)):left:40" --press "$((f + 210)):cross" --press "$((f + 260)):up:100"
+              --press "$((f + 370)):right:20")
+  done
+else
+  options+=(--no-explore)
+fi
+
+bash scripts/port.sh "$name" "$image" "${options[@]}" | while IFS= read -r line; do
+  case "$line" in
+    "== [1/6]"*) say 0.20 "Reading the disc" ;;
+    "== [3/6]"*) say 0.21 "Translating the game's code" ;;
+    "== [4/6]"*) say 0.22 "Compiling the game" ;;
+    "[port] testing round"*) say 0.40 "Test run: recording the game's vector programs (the longest step)" ;;
+    "== [5/6]"*) say 0.90 "Translating the vector programs" ;;
+    "== [6/6]"*) say 0.92 "Compiling the finished game" ;;
+  esac
+  printf '%s\n' "$line"
+done
+
+[ -f "$runner" ] || { echo "The build ended without $runner."; exit 1; }
+
+say 0.97 "Testing the finished game"
+log="$game/check.log"
+code=0
+SDL_AUDIODRIVER=dummy "$runner" --disc "$game/disc.iso" --game-dir "$game" --frames 600 > "$log" 2>&1 || code=$?
+if [ "$code" != 0 ] || ! grep -q 'frame limit reached' "$log"; then
+  tail -n 15 "$log"
+  echo "The finished game did not run its first 600 pictures (exit code $code). The whole output is in $tree/$log"
+  exit 1
+fi
+echo "The game ran its first 600 pictures."

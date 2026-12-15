@@ -22,8 +22,8 @@
     "label": "Download build tools and build the game from your disc",
     "keeps_copy": true,
     "done": [
-      "{data}/Installations/66285d206db08822/SLUS-20560/ready",
-      "{data}/Installations/66285d206db08822/SLUS-20560/games/galerians/disc.iso"
+      "{data}/Installations/e37446e1a946a794/SLUS-20560/ready",
+      "{data}/Installations/e37446e1a946a794/SLUS-20560/games/galerians/disc.iso"
     ]
   },
   "saves": ["{data}/Memory Cards/galerians.ps2", "{data}/keys.ini"],

@@ -234,7 +234,21 @@ class EmbeddedSource(unittest.TestCase):
             self.assertIn("case Command::free_camera:", (ROOT / package.VENDORED / name).read_text(encoding="utf-8"))
         launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
         self.assertIn('"freecamera", now.camera ? "free_camera = on" : "free_camera = off"', launcher)
-        self.assertIn('free_camera = view::field(Page::Controls, L"Free camera"', launcher)
+        self.assertIn('free_camera = view::field(Page::Controls, L"Free camera (experimental)"', launcher)
+        # It is experimental, and says so wherever it can be switched and in the player's guide and release notes.
+        quickmenu = (ROOT / package.VENDORED / "host/quickmenu.cpp").read_text(encoding="utf-8")
+        self.assertIn('"Free camera (experimental):  < "', quickmenu)
+        setting = next(s for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"] if s["id"] == "free_camera")
+        self.assertEqual(setting["label"], "Free camera (experimental)")
+        self.assertIn("### Free camera (experimental)", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("**Free camera (experimental)**", (ROOT / "release/notes-0.1.0.md").read_text(encoding="utf-8"))
+        # Being experimental, it is off until the player turns it on: in the runtime, the window's keys.ini, and the launcher.
+        options = (ROOT / package.VENDORED / "runtime/include/ps2/system.hpp").read_text(encoding="utf-8")
+        self.assertIn("std::atomic<bool> free_camera{false};", options)
+        window = (ROOT / package.VENDORED / "host/window.cpp").read_text(encoding="utf-8")
+        self.assertIn("!ps2::g_options.free_camera_off && g_keys.free_camera == 1) ps2::g_options.free_camera = true;", window)
+        self.assertIn("int camera = 0;", launcher)
+        self.assertIn('if (camera == "on" || camera == "1" || camera == "yes") s.camera = 1;', launcher)
 
     def test_controls_page_starts_below_the_device_cards(self):
         # The Controls page draws a keyboard card and a controller card at the top; its fields start below them.

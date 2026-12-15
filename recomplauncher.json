@@ -22,8 +22,8 @@
     "label": "Download build tools and build the game from your disc",
     "keeps_copy": true,
     "done": [
-      "{data}/Installations/255debaf62d75d18/SLUS-20560/ready",
-      "{data}/Installations/255debaf62d75d18/SLUS-20560/games/galerians/disc.iso"
+      "{data}/Installations/15742f4b4351b85d/SLUS-20560/ready",
+      "{data}/Installations/15742f4b4351b85d/SLUS-20560/games/galerians/disc.iso"
     ]
   },
   "saves": ["{data}/Memory Cards/galerians.ps2", "{data}/keys.ini"],
@@ -256,14 +256,14 @@
     },
     {
       "id": "free_camera",
-      "label": "Free camera",
+      "label": "Free camera (experimental)",
       "group": "Controls",
-      "help": "On lets the right stick turn the camera while you have control, and moving follows it; R3 puts the game's camera back. Off keeps the game's own camera and its first-person look on the right stick. F1 switches it during play.",
+      "help": "Experimental. On lets the right stick turn the camera while you have control, and moving follows it; R3 puts the game's camera back. Off, the default, keeps the game's own camera and its first-person look on the right stick. F1 switches it during play.",
       "in": "args",
       "choices": [
         {"label": "In-game setting", "args": []},
-        {"label": "On (right stick)", "args": ["--free-camera=on"]},
-        {"label": "Off (the game's camera)", "args": ["--free-camera=off"]}
+        {"label": "Off (the game's camera)", "args": ["--free-camera=off"]},
+        {"label": "On (right stick)", "args": ["--free-camera=on"]}
       ]
     }
   ],

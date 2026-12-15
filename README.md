@@ -128,19 +128,21 @@ The keyboard and mouse stand for the pad's buttons as follows.
 
 Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** picture look, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu. The game shows its own PlayStation button icons.
 
-### Free camera
+### Free camera (experimental)
 
-The right stick turns the camera while you have control. **Free camera** in the launcher's **Controls** page or the quick menu turns this off (or on again); it is on by default. Off, the right stick does what it does in the original game: a first-person look from Rion's eyes.
+With **Free camera** on, the right stick turns the camera while you have control. It is off until you turn it on in the launcher's **Controls** page or the quick menu (**F1**). Off, the right stick does what it does in the original game: a first-person look from Rion's eyes.
 
 - **Right stick** left and right turns the camera around what it looks at; up and down lowers or raises it (up looks up). The camera stays above the floor.
 - **R3** (click the right stick) puts the game's own camera back. At the game's own camera, R3 does what it always did: it shows more or fewer numbers in the status display.
 - Moving follows the turned camera: up on the left stick or the d-pad walks away from where you are looking.
 
-The turn is kept when the game cuts to another camera, until you put it back. The game's own scenes keep their camera, and the turn comes back when you have control again; films and menus are unchanged. On the keyboard, I, J, K and L are the right stick and C is R3. If you use the game's key setting that swaps the sticks, the camera turns with the left stick instead. The rooms were made to be seen from the game's angles, so a turned camera can look through walls or past the edge of a room.
+The turn is kept when the game cuts to another camera, until you put it back. The game's own scenes keep their camera, and the turn comes back when you have control again; films and menus are unchanged. On the keyboard, I, J, K and L are the right stick and C is R3. If you use the game's key setting that swaps the sticks, the camera turns with the left stick instead.
+
+The free camera is experimental. The rooms were made to be seen from the game's angles, so a turned camera can end up inside walls and scenery or look past the edge of a room, and it has been tried in the first rooms only. If it gets in your way, turn it off.
 
 ## Known limitations
 
-This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. The widened view, ultrawide (checked from 21:9 to 32:9) and the status display at its edge have been checked in the first rooms only. Button prompts were checked on the Option screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/galerians-buttons.txt`. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
+This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. The widened view, ultrawide (checked from 21:9 to 32:9) and the status display at its edge have been checked in the first rooms only. Button prompts were checked on the Option screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/galerians-buttons.txt`. The [free camera](#free-camera-experimental) is experimental: a turned camera can end up inside walls and scenery. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
 
 ## Building from source
 

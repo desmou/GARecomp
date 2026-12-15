@@ -235,7 +235,7 @@ struct Settings {
     int hdr = 0, paper = 0, peak = 600;                       // HDR (off, on), its paper white (nits, 0: Windows'), its highlights (nits, 0: not raised)
     int prompts = 0;                                          // the game's button icons: automatic, original, PlayStation, Xbox, Nintendo Switch
     int blur = 1;                                             // motion blur: 1 on (the game's own), 0 off
-    int camera = 1;                                           // the right stick's free camera: 1 on, 0 off
+    int camera = 0;                                           // the right stick's free camera (experimental): 1 on, 0 off (the default)
     bool operator==(const Settings&) const = default;
 };
 const char* const look_words[] = {"crisp", "crisp_edges", "soft", "soft_edges", "sharp", "sharp_edges"};
@@ -339,7 +339,7 @@ Settings parse_settings(const std::string& text) {
     auto blur = line_value(text, "motionblur");
     if (blur == "off" || blur == "0" || blur == "no") s.blur = 0;
     auto camera = line_value(text, "freecamera");
-    if (camera == "off" || camera == "0" || camera == "no") s.camera = 0;
+    if (camera == "on" || camera == "1" || camera == "yes") s.camera = 1;
     return s;
 }
 std::string settings_text(std::string text, const Settings& was, const Settings& now) {
@@ -823,9 +823,9 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(button_prompts, 2, L"PlayStation");
             item(button_prompts, 3, L"Xbox");
             item(button_prompts, 4, L"Nintendo Switch");
-            free_camera = view::field(Page::Controls, L"Free camera", 129, controls_top + 90);
-            item(free_camera, 1, L"On (right stick turns the camera)");
+            free_camera = view::field(Page::Controls, L"Free camera (experimental)", 129, controls_top + 90);
             item(free_camera, 0, L"Off (the game's camera)");
+            item(free_camera, 1, L"On (right stick turns the camera)");
             view::label(Page::Controls,
                         L"A controller works as soon as it is plugged in. Edit keys opens keys.ini, where each button "
                         L"of the game's controller has its keys and mouse buttons.",

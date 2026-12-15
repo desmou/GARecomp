@@ -13,7 +13,7 @@ Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launc
 - **Motion blur** can be turned off for sharp motion in the 3D scenes; on, as on the console, by default.
 - **Button prompts** shows the Option screen's buttons as PlayStation, Xbox or Nintendo Switch buttons, following your controller.
 - **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 frames per second, in the rooms and the game's 3D scenes. The game runs at its original speed.
-- **Free camera**: the right stick turns the camera around what it looks at and raises or lowers it, above the floor, while you have control (the game's own scenes keep their camera); moving follows the turned camera, and R3 puts the game's camera back. Free camera in the launcher's Controls page or the quick menu turns it off, which gives the right stick back to the game's first-person look.
+- **Free camera (experimental)**: the right stick turns the camera around what it looks at and raises or lowers it, above the floor, while you have control (the game's own scenes keep their camera); moving follows the turned camera, and R3 puts the game's camera back. It is off until you turn it on in the launcher's Controls page or the quick menu; off, the right stick keeps the game's first-person look.
 - Six picture looks, HDR, quick saves on **F5** and **F8**, and a quick menu on **F1** for the settings and keys.
 - Keyboard, mouse and controller input, with every binding in `keys.ini`.
 - The launcher updates itself: it checks once a day, and accepts only releases signed with the project's key.
@@ -27,4 +27,4 @@ Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launc
 
 ### Known limitations
 
-Tested so far in automated, muted runs: the opening, the title, a new game and the first room. Sound, a complete playthrough, hands-on controller testing, AMD and Intel graphics cards and Windows 10 remain open. Widescreen and ultrawide have been checked in the first rooms only, and button prompts on the Option screen. [Player guide](https://github.com/desmou/GARecomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/GARecomp/blob/v0.1.0/THIRD_PARTY.md)
+Tested so far in automated, muted runs: the opening, the title, a new game and the first room. Sound, a complete playthrough, hands-on controller testing, AMD and Intel graphics cards and Windows 10 remain open. Widescreen and ultrawide have been checked in the first rooms only, and button prompts on the Option screen. The free camera is experimental: a turned camera can end up inside walls and scenery. [Player guide](https://github.com/desmou/GARecomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/GARecomp/blob/v0.1.0/THIRD_PARTY.md)

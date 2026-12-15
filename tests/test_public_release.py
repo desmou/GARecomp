@@ -250,6 +250,12 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn("int camera = 0;", launcher)
         self.assertIn('if (camera == "on" || camera == "1" || camera == "yes") s.camera = 1;', launcher)
 
+    def test_replays_give_the_free_camera_the_recorded_stick(self):
+        # A recording holds the pad only where it changed. The game keeps what it was last given, and the free camera reads the frame's
+        # own pad state: a replay gives it the recording's in every frame, or a run that turned the camera does not replay.
+        quick = (ROOT / package.VENDORED / "runtime/src/quick_keys.inc").read_text(encoding="utf-8")
+        self.assertIn("if (g_rep.have[p]) pads[p] = g_rep.held[p];", quick)
+
     def test_controls_page_starts_below_the_device_cards(self):
         # The Controls page draws a keyboard card and a controller card at the top; its fields start below them.
         launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
@@ -309,14 +315,32 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn("Creative Commons Zero", art)
 
     def test_status_display_goes_to_the_right_edge(self):
-        # Its sprites' three pages, held to the rows it lies in, and its untextured bar fills with them (hud_fills, a runtime keyword).
+        # Its sprites' three pages, held to the rows it lies in; the numbers R3 shows beside the bars, from a font page's lower rows,
+        # drawn after the bars (follows: before them the same digits are damage numbers); the labels the game puts in the scene before
+        # the status display (damage numbers and picked-up items from that font page, item and room names below it), which must not
+        # make a frame a menu's; its untextured bar fills with them (hud_fills); and the markers around the enemy it faces, 2D at the
+        # enemy's depth placed with the widened projection, kept where the game puts them (depth_tested_is_3d_below). Each label or
+        # marker drawn first made its frame a menu's and put the status display back in the middle while it showed.
         lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-hud.txt").read_text(encoding="ascii").splitlines()]
         self.assertEqual([fields for fields in lines if fields][1:], [["hud_page", "3D40", "tbw", "2", "rows", "8", "72"],
                                                                      ["hud_page", "3D80", "tbw", "2", "rows", "8", "72"],
-                                                                     ["hud_page", "3DC0", "tbw", "4", "rows", "8", "72"], ["hud_fills"]])
+                                                                     ["hud_page", "3DC0", "tbw", "4", "rows", "8", "72"],
+                                                                     ["hud_page", "3E00", "tbw", "2", "rows", "40", "72", "texels", "96", "127",
+                                                                      "follows"],
+                                                                     ["label_page", "3E00", "tbw", "2"], ["labels_outside_hud_rows"],
+                                                                     ["hud_fills"], ["depth_tested_is_3d_below", "FF0000"]])
         gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
         self.assertIn('std::string(flag) == "hud_fills"', gs)
         self.assertIn("hud::holds(", gs)
+        self.assertIn('" depth_tested_is_3d_below %x"', gs)
+        self.assertIn("world = s.queue[i].z < hud::g_depth_world_below;", gs)
+        self.assertIn('else if (key == "texels")', gs)
+        self.assertIn('else if (key == "follows" && word == "hud_page") r.follows = true;', gs)
+        self.assertIn("(!r.follows || g_frame == 1)) return true;", gs)
+        self.assertIn('std::string(flag) == "labels_outside_hud_rows"', gs)
+        self.assertIn("if (hud::g_frame < 0 && !label) {", gs)
+        # Frame generation records a 2D shape where the widescreen picture draws it, not where the game put it.
+        self.assertIn("if (q != s.queue) fg::placed(q, needed);", gs)
 
     def test_overlay_image_is_named_as_the_translator_names_it(self):
         # galerians_overlay.py writes games/galerians/overlays/<base>_<crc>.bin; the entry tokens use that name.

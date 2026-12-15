@@ -8,5 +8,19 @@ min_3d 50
 hud_page 3D40 tbw 2 rows 8 72
 hud_page 3D80 tbw 2 rows 8 72
 hud_page 3DC0 tbw 4 rows 8 72
+# The numbers R3 shows beside the bars (the HP, AP and Nalcon values) come from a font page, cut from its lower rows, drawn after the
+# bars ("follows": before them, the same digits are damage numbers).
+hud_page 3E00 tbw 2 rows 40 72 texels 96 127 follows
+# Labels in the scene, drawn before the status display: the damage numbers over the enemies and the words of what Rion picks up come
+# from that font page, and the names of what she picks up and the room's name lie below the status display. They are made narrower as
+# other 2D (they are placed for a 4:3 picture), but they do not make a frame a menu's: each frame with one put the status display back
+# in the middle.
+label_page 3E00 tbw 2
+labels_outside_hud_rows
 # The bars are filled with gradient strips that have no texture, inside the textured frames: they go to the edge with them.
 hud_fills
+# All of the game's 2D is drawn with a depth test. The status display and its numbers lie at the very front (depth FFFFD4 to FFFFE1);
+# the four markers around the enemy Rion faces lie at that enemy's depth (about D00), placed by the game with its widened projection:
+# those belong to the 3D and keep their place. (Narrowed, they slid off the enemy toward the middle; and as the first 2D of a frame
+# they made it one of a menu, which put the status display back in the middle for as long as they showed.)
+depth_tested_is_3d_below FF0000

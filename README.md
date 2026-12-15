@@ -17,7 +17,7 @@ An Intel or AMD x64 PC with Windows 10 or 11, a graphics card with a Direct3D 12
 
 1. Open **Galerians-Ash-Recomp-Windows-x64.exe** and click **Choose ISO…** when you’re ready to select your disc image.
 2. Choose **Standard** for a Start menu shortcut and account-based saves, or **Portable** to keep the game and saves together. Select a writable folder and click **Install**.
-3. Let the launcher check the disc and build the game. The status line names the current step, and **Build & updates → Open Log** shows the details. The build plays the opening and the first room of a new game by itself, without sound, to record the game's vector programs; this is the longest step.
+3. Let the launcher check the disc and build the game. The status line names the current step, and **Build & updates → Open Log** shows the details. The small programs the game draws its 3D with (its vector programs) are taken from the boot program on your disc, so the build does not have to play the game; compiling the game is the longest step.
 
 The installation keeps your disc image available to the game: as a link that takes no extra space when the image is on the same drive, or as a copy (another 4.5 GB) when it is on a different one.
 
@@ -52,7 +52,7 @@ On the title screen the cursor starts on **Load Game**; press **Up** for **New G
 - If the build stops, open **Build & updates → Open Log**; the reason is at the end. Choose the image again to retry. Tools already downloaded are kept.
 - If a download fails, check the connection and any security software that blocks downloads from GitHub, python.org or frippery.org, then retry.
 - If setup says a folder’s path is too long, move the game folder nearer the drive root, such as `C:\Games`, and set it up again.
-- If a scene stutters the first time you see it, the game met a vector program that the test run during setup did not reach and compiled it on the spot. It is kept for the next time; **Build & updates → Rebuild game** builds everything recorded so far into the game.
+- If a scene stutters the first time you see it, the game met a vector program that setup did not know and compiled it on the spot. It is kept for the next time; **Build & updates → Rebuild game** builds everything recorded so far into the game.
 - If the picture cannot keep up, press **F1** and choose a lower resolution, or set **Frame rate** to Original.
 - If something looks or sounds wrong, press **F9**. It saves a problem report in the `reports` folder beside your saves. Reports contain game data: keep them private and describe the problem in words when you report it.
 
@@ -97,7 +97,7 @@ Choose the settings in the launcher's **Graphics** page, or press **F1** during 
 - **Aspect ratio** Widescreen (16:9) shows more of each room at the sides instead of stretching the picture. Ultrawide fills the window or screen, up to 32:9; a new shape reaches the rooms at the next change of camera. Text and menus keep their shape in the middle of the screen, the status display (level, HP, AP and Nalcon) moves to the right edge, and films and the boot screens stay 4:3. **F1** switches it during play.
 - **Resolution** draws the game at 1 to 6 times the console's own resolution. The game draws 224 lines a picture, half of an interlaced TV picture, so 2× has all 448 lines the console shows, 4× suits a 720p screen, 5× a 1080p screen and 6× a 1440p screen or larger. The launcher picks the one that fits your screen when it first sets up the game.
 - **Motion blur** On, as on the console, the game blends each picture of its 3D scenes with the one before, which leaves a faint trail behind whatever moves. Off keeps motion sharp. **F1** switches it during play.
-- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off. Pictures are made where the 3D moves: in the rooms, the game's own 3D scenes and while you turn the camera. Films, menus and still screens have nothing to move between, so the FPS counter shows 60 there.
+- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off. Pictures are made where the 3D moves: in the rooms, the game's own 3D scenes and while you turn the camera. Films, menus and still screens have nothing that moves in 3D: there the pictures between the game's own show the same picture again, so they look as at 60 although the FPS counter counts them.
 - **Picture look** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** steps through the looks during play.
 - **Text and menus** sets how sharply the 2D parts are drawn above 1×.
 - **VSync**, **FPS counter**, **HDR** and **Window mode** work as in the other recomps of this family; **F11** or **Alt+Enter** switches fullscreen during play.
@@ -126,21 +126,21 @@ The keyboard and mouse stand for the pad's buttons as follows.
 | Start | Esc |
 | Select | Tab, Backspace |
 
+Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** picture look, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu. The game shows its own PlayStation button icons.
+
 ### Free camera
 
-The game itself does not use the right stick, so it turns the camera:
+The right stick turns the camera while you have control. **Free camera** in the launcher's **Controls** page or the quick menu turns this off (or on again); it is on by default. Off, the right stick does what it does in the original game: a first-person look from Rion's eyes.
 
-- **Right stick** left and right turns the camera around what it looks at; up and down lowers or raises it (up looks up).
-- **R3** (click the right stick) held with the stick up or down brings the camera nearer or takes it farther.
-- **R3** pressed and let go on its own puts the game's own camera back.
+- **Right stick** left and right turns the camera around what it looks at; up and down lowers or raises it (up looks up). The camera stays above the floor.
+- **R3** (click the right stick) puts the game's own camera back. At the game's own camera, R3 does what it always did: it shows more or fewer numbers in the status display.
+- Moving follows the turned camera: up on the left stick or the d-pad walks away from where you are looking.
 
-The turn is kept when the game cuts to another camera, until you put it back. It works in the rooms and in the scenes drawn in the game's 3D; films and menus are unchanged. On the keyboard, I, J, K and L are the right stick and C is R3. The rooms were made to be seen from the game's angles, so a turned camera can look through walls or past the edge of a room.
-
-Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** picture look, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu. The game shows its own PlayStation button icons.
+The turn is kept when the game cuts to another camera, until you put it back. The game's own scenes keep their camera, and the turn comes back when you have control again; films and menus are unchanged. On the keyboard, I, J, K and L are the right stick and C is R3. If you use the game's key setting that swaps the sticks, the camera turns with the left stick instead. The rooms were made to be seen from the game's angles, so a turned camera can look through walls or past the edge of a room.
 
 ## Known limitations
 
-This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A scene the setup's test run did not reach compiles its vector programs the first time it is shown, which can stutter once. The widened view, ultrawide (checked from 21:9 to 32:9) and the status display at its edge have been checked in the first rooms only. Button prompts were checked on the Option screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/galerians-buttons.txt`. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
+This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. The widened view, ultrawide (checked from 21:9 to 32:9) and the status display at its edge have been checked in the first rooms only. Button prompts were checked on the Option screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/galerians-buttons.txt`. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
 
 ## Building from source
 

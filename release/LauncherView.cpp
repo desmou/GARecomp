@@ -116,8 +116,8 @@ void input_devices(Gdiplus::Graphics& g) {
     const Color stroke = tint(color(cyan, COLOR_WINDOWTEXT));
     Pen outline(stroke, 2);
     for (float x : {375.f, 661.f}) {
-        fill(g, tint(color(input, COLOR_WINDOW)), x, 132, 270, 104);
-        line(g, tint(color(RGB(85, 51, 94), COLOR_WINDOWTEXT)), 1, x, 236, x + 270, 236);
+        fill(g, tint(color(input, COLOR_WINDOW)), x, 132, 270, device_cards_bottom - 132);
+        line(g, tint(color(RGB(85, 51, 94), COLOR_WINDOWTEXT)), 1, x, device_cards_bottom, x + 270, device_cards_bottom);
     }
     g.DrawRectangle(&outline, 392, 150, 47, 24);
     for (int row = 0; row < 2; ++row)

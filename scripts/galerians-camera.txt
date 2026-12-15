@@ -1,10 +1,37 @@
 # The free camera for Galerians: Ash (USA, SLUS-20560): the right stick turns the game's camera around what it looks at.
-# ADDRESS WORD look_at EYE TARGET: after the game's own instruction WORD at ADDRESS, the registers EYE and TARGET hold the addresses
-# of the camera's eye and of the point it looks at (four floats each), and the runtime moves the eye as the player has turned it.
-# ADDRESS WORD look_at_end: after that instruction the eye is put back, so the game's own camera never changes.
+# ADDRESS WORD look_at EYE TARGET [BELOW]: after the game's own instruction WORD at ADDRESS, the registers EYE and TARGET hold the
+# addresses of the camera's eye and of the point it looks at (four floats each), and the runtime moves the eye as the player has turned
+# it, no lower than BELOW (decimal) under the target. ADDRESS WORD look_at_end: after that instruction the eye is put back, so the game's
+# own camera never changes.
 #
 # Every view the game builds goes through 0x1E4390 (called with the camera at 0x29F0E0, by the frame's camera update at 0x1134BC and
 # where the camera is set): it calls 0x1E0228 with the eye (camera + 0x20, in s2) and the target (camera + 0x30, in s3), which builds
-# the view matrix at 0x29D490 and the matrices the 3D is drawn with, and then copies the eye and the target to 0x29F240.
-001E43B8 C62C0054 look_at s2 s3   # lwc1 f12, 0x54(s1): the camera's roll, just before the call to 0x1E0228
-001E43F0 C6200054 look_at_end     # lwc1 f0, 0x54(s1): after the copies to 0x29F240
+# the view matrix at 0x29D490 and the matrices the 3D is drawn with, and then copies the eye and the target to 0x29F240. In play the
+# target is the player's head, 1450 above the feet: the eye stays at least 200 above the floor the player stands on.
+001E43B8 C62C0054 look_at s2 s3 1250   # lwc1 f12, 0x54(s1): the camera's roll, just before the call to 0x1E0228
+001E43F0 C6200054 look_at_end          # lwc1 f0, 0x54(s1): after the copies to 0x29F240
+
+# What the game tells the free camera; each line keeps the instruction and acts after it.
+# ADDRESS WORD look_play REG MODE...: REG holds the game's mode, and the free camera works only in the MODEs (hex).
+# The frame's update at 0x113470 loads the mode word 0x222E60: 5 in play (0xB is run the same way, by 0x11C110), 8 in the game's own
+# scenes (the Family Program Room, letterboxed, no status display), which 0x11C1C0 runs. The free camera waits through those.
+00113470 8E232E60 look_play v1 5 B     # lw v1, 0x2E60(s1)
+# ADDRESS WORD look_hide REG: REG is the game's own use of the camera stick, made 0 while the free camera works. The player's camera
+# update (0x119798) asks 0x115A60 whether the look stick is tilted (0x1E5598: 1 if out of 0x55..0xAB) and then turns a first-person
+# view from the player's head by it (0x117DC8, the only caller of which is 0x119C50). With the answer 0 it stays the game's view.
+00115A8C DFBF0000 look_hide v0         # ld ra, 0(sp): after 0x1E5598 answered, in v0
+# ADDRESS WORD look_key REG MASK: REG holds the game's held buttons, MASK (hex) is R3 there, cleared while R3 is the free camera's (pressed
+# while the camera is turned, which puts the game's camera back). The game's pad update (0x1E50A0, per port) makes the held word with the
+# bytes of the pad swapped (L2 0x1 .. square 0x80, select 0x100, L3 0x200, R3 0x400, start 0x800, then the d-pad) and the newly pressed
+# and let go words from it. At the game's own view R3 stays the game's: it shows more or fewer numbers in the status display.
+001E5150 00621827 look_key v1 400      # nor v1, v1, v0: the held buttons, stored at 0x29F280 (port 1) or 0x29F290
+# ADDRESS WORD look_yaw FREG: the float there is the yaw the game moves the player by, which gets the free camera's turn. The player's
+# camera update keeps the game camera's yaw at gp + 0x30AC (0x119BEC, from its eye and target); the two ways of moving (0x1169xx and
+# 0x1173xx) set the player's heading from it, minus the direction of the stick (0x1E5630) or of the d-pad.
+00116A14 C78130AC look_yaw f1          # lwc1 f1, 0x30AC(gp): with the stick
+00116AF4 C78130AC look_yaw f1          # with the d-pad
+00117420 C78130AC look_yaw f1          # with the stick, the other way of moving
+00117578 C78130AC look_yaw f1          # with the d-pad, the other way of moving
+# ADDRESS WORD look_stick REG: REG is not 0 when the game turns its camera with the left stick (the sticks swapped by the key setting at
+# 0x1D0438, gp + 0x304C): the free camera then reads the left stick.
+00115A64 8F82304C look_stick v0        # lw v0, 0x304C(gp), in 0x115A60

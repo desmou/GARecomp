@@ -7,13 +7,13 @@ Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launc
 ### In this first release
 
 - The game is translated to native code and drawn through Direct3D 12 at 1 to 6 times the console's resolution, up to 4K and beyond.
-- The code the game loads from `DATA/OVER0.BD2` after it starts is translated too, from your own disc.
+- The code the game loads from `DATA/OVER0.BD2` after it starts is translated too, from your own disc, and the vector programs that draw its 3D are taken from the disc's boot program, so setup builds the game without playing it first.
 - **Widescreen** shows more of each room at the sides, and **Ultrawide** fills the window up to 32:9; text and menus keep their shape, the status display moves to the right edge, and films and the boot screens stay 4:3.
 - A steady picture: the half-line shift between pictures is gone, and 2× and above show all 448 lines of the console's picture.
 - **Motion blur** can be turned off for sharp motion in the 3D scenes; on, as on the console, by default.
 - **Button prompts** shows the Option screen's buttons as PlayStation, Xbox or Nintendo Switch buttons, following your controller.
 - **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 frames per second, in the rooms and the game's 3D scenes. The game runs at its original speed.
-- **Free camera**: the right stick turns the camera around what it looks at and raises or lowers it; R3 with the stick zooms, and R3 alone puts the game's camera back.
+- **Free camera**: the right stick turns the camera around what it looks at and raises or lowers it, above the floor, while you have control (the game's own scenes keep their camera); moving follows the turned camera, and R3 puts the game's camera back. Free camera in the launcher's Controls page or the quick menu turns it off, which gives the right stick back to the game's first-person look.
 - Six picture looks, HDR, quick saves on **F5** and **F8**, and a quick menu on **F1** for the settings and keys.
 - Keyboard, mouse and controller input, with every binding in `keys.ini`.
 - The launcher updates itself: it checks once a day, and accepts only releases signed with the project's key.

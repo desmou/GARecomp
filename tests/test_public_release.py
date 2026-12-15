@@ -1,5 +1,6 @@
 """Release-boundary regressions, using entirely synthetic files, and checks of the committed public source."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -155,6 +156,7 @@ class EmbeddedSource(unittest.TestCase):
             self.assertIn("Notices/" + name, self.payload)
         for name in ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/galerians-entries.txt",
                      "scripts/check_disc.py", "scripts/galerians_overlay.py", "scripts/galerians-widescreen.txt",
+                     "scripts/galerians_vectors.py", "scripts/galerians-vu-layouts.txt",
                      "scripts/galerians-picture.txt", "scripts/galerians-camera.txt", "scripts/galerians-hud.txt", "scripts/galerians-buttons.txt", "scripts/keys.ini",
                      "ps2-native-recomp/scripts/port.sh", "ps2-native-recomp/scripts/setup.sh",
                      "ps2-native-recomp/scripts/portable.ps1", "ps2-native-recomp/CMakeLists.txt",
@@ -190,20 +192,60 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn('--toggles "$here/galerians-widescreen.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
 
     def test_free_camera_hooks_the_view_build(self):
-        # The right stick moves the eye (s2) around the target (s3) just before 0x1E4390 calls 0x1E0228, and the eye is put back after
-        # the copies to 0x29F240 (the game's own instructions there are kept).
+        # The right stick moves the eye (s2) around the target (s3) just before 0x1E4390 calls 0x1E0228, no lower than 1250 under it, and
+        # the eye is put back after the copies to 0x29F240 (the game's own instructions there are kept). The game tells the free camera
+        # its mode (5 and B: play), hides its own look test and R3 from itself while the free camera has them, turns its move yaw (two
+        # ways of moving, stick and d-pad) and says when the sticks are swapped.
         lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-camera.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields], [["001E43B8", "C62C0054", "look_at", "s2", "s3"], ["001E43F0", "C6200054", "look_at_end"]])
+        self.assertEqual([fields for fields in lines if fields], [
+            ["001E43B8", "C62C0054", "look_at", "s2", "s3", "1250"],
+            ["001E43F0", "C6200054", "look_at_end"],
+            ["00113470", "8E232E60", "look_play", "v1", "5", "B"],
+            ["00115A8C", "DFBF0000", "look_hide", "v0"],
+            ["001E5150", "00621827", "look_key", "v1", "400"],
+            ["00116A14", "C78130AC", "look_yaw", "f1"],
+            ["00116AF4", "C78130AC", "look_yaw", "f1"],
+            ["00117420", "C78130AC", "look_yaw", "f1"],
+            ["00117578", "C78130AC", "look_yaw", "f1"],
+            ["00115A64", "8F82304C", "look_stick", "v0"],
+        ])
         self.assertIn('--toggles "$here/galerians-camera.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
         translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
-        for condition in ('condition == "look_at"', 'condition == "look_at_end"'):
+        for condition in ('condition == "look_at"', 'condition == "look_at_end"', 'condition == "look_play"', 'condition == "look_hide"',
+                          'condition == "look_key"', 'condition == "look_yaw"', 'condition == "look_stick"'):
             self.assertIn(condition, translator)
         system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
-        for name in ("void look_at(std::uint32_t eye, std::uint32_t target)", "void look_at_end()"):
+        for name in ("void look_at(std::uint32_t eye, std::uint32_t target, std::uint32_t below)", "void look_at_end()", "void look_play(bool play)",
+                     "bool look_hide()", "bool look_key()", "std::uint32_t look_yaw(std::uint32_t bits)", "void look_stick(bool left)"):
             self.assertIn(name, system)
         abi = (ROOT / package.VENDORED / "runtime/include/ps2/ee_live_abi.hpp").read_text(encoding="utf-8")
-        for name in ("X(void, look_at,", "X(void, look_at_end,"):
+        for name in ("X(void, look_at,", "X(void, look_at_end,", "X(void, look_play,", "X(bool, look_hide,", "X(bool, look_key,",
+                     "X(std::uint32_t, look_yaw,", "X(void, look_stick,"):
             self.assertIn(name, abi)
+
+    def test_free_camera_is_a_setting(self):
+        # free_camera in keys.ini, the quick menu and the launcher; off leaves the game's camera alone.
+        system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
+        self.assertIn("if (!g_options.free_camera.load(std::memory_order_relaxed))", system)
+        keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
+        self.assertIn('name == "freecamera"', keymap)
+        self.assertIn('"freecamera", std::string("free_camera = ")', keymap)
+        for name in ("host/quickmenu.cpp", "host/window.cpp"):
+            self.assertIn("case Command::free_camera:", (ROOT / package.VENDORED / name).read_text(encoding="utf-8"))
+        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        self.assertIn('"freecamera", now.camera ? "free_camera = on" : "free_camera = off"', launcher)
+        self.assertIn('free_camera = view::field(Page::Controls, L"Free camera"', launcher)
+
+    def test_controls_page_starts_below_the_device_cards(self):
+        # The Controls page draws a keyboard card and a controller card at the top; its fields start below them.
+        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        self.assertIn("constexpr int controls_top = view::device_cards_bottom + 16;", launcher)
+        placed = [s for s in launcher.split(";") if "view::" in s and "(Page::Controls," in s]
+        self.assertEqual(len(placed), 6)
+        for statement in placed:
+            self.assertIn("controls_top", statement)
+        view = (ROOT / "release/LauncherView.cpp").read_text(encoding="utf-8")
+        self.assertIn("270, device_cards_bottom - 132);", view)
 
     def test_picture_instructions(self):
         # Both fields drawn at one height (always), and the motion blur strength read as 0 while the player has it off.
@@ -271,6 +313,51 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn("galerians_overlay.py", build)
         port = (ROOT / package.VENDORED / "scripts/port.sh").read_text(encoding="utf-8")
         self.assertIn('overlays=(--overlays "$game/overlays")', port)
+
+    def test_vector_programs_come_from_the_boot_program(self):
+        # Setup builds the VU1 programs from SLUS_205.60 (positions and digests in galerians-vu-layouts.txt) and runs no test run.
+        build = (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8")
+        self.assertIn('"$py" -I "$here/galerians_vectors.py" "$image" "$game"', build)
+        self.assertIn("explore=0\n", build)
+        self.assertIn("--explore) explore=1 ;;", build)
+        self.assertLess(build.index("galerians_vectors.py"), build.index("bash scripts/port.sh"))
+        vectors = (ROOT / "scripts/galerians_vectors.py").read_text(encoding="utf-8")
+        self.assertIn('SHA256 = "4d243120a86925587afd4ab4234d05a0df687bcf7fe647cc9bf69f78051dcec1"', vectors)
+        layouts = [line.split() for line in (ROOT / "scripts/galerians-vu-layouts.txt").read_text(encoding="ascii").splitlines()
+                   if line.strip() and not line.startswith("#")]
+        self.assertEqual([fields[0] for fields in layouts], ["vu1", "entries"] * 3 + ["vu0", "entries"])
+        names = [name for fields in layouts if fields[0] == "entries" for name in fields[1:]]
+        self.assertEqual(len(names), 41)
+        self.assertEqual(len(set(names)), 41)
+        for fields in layouts:
+            if fields[0] in ("vu0", "vu1"):
+                self.assertRegex(fields[1], r"^[0-9a-f]{64}$")
+                for span in fields[2:]:
+                    target, offset, size = (int(part, 16) for part in span.split(":"))
+                    self.assertLessEqual(target + size, 4096 if fields[0] == "vu0" else 16384)
+                    self.assertLessEqual(offset + size, 1943032)
+            else:
+                for name in fields[1:]:
+                    self.assertRegex(name, r"^[0-9A-F]{16}_[0-9A-F]{4}$")
+
+    def test_vector_programs_are_checked(self):
+        # A synthetic boot program and layout: the image is built from its ranges, and a wrong digest or range stops it.
+        spec = importlib.util.spec_from_file_location("galerians_vectors", ROOT / "scripts/galerians_vectors.py")
+        vectors = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(vectors)
+        elf = bytes(range(256)) * 8
+        image = bytearray(16384)
+        image[0x10:0x30] = elf[0x100:0x120]
+        image[0x800:0x808] = elf[0x8:0x10]
+        digest = hashlib.sha256(image).hexdigest()
+        text = f"# test\nvu1 {digest} 10:100:20 800:8:8\nentries 0123456789ABCDEF_0010 FEDCBA9876543210_0800\n"
+        programs = vectors.images(elf, text)
+        self.assertEqual(sorted(programs), [("vu1", "0123456789ABCDEF_0010"), ("vu1", "FEDCBA9876543210_0800")])
+        self.assertEqual(programs[("vu1", "0123456789ABCDEF_0010")], bytes(image))
+        for bad in (text.replace("10:100:20", "10:101:20"), text.replace("800:8:8", "3ffc:8:8"),
+                    text.replace("_0010", "_0011"), text.replace("entries", "#")):
+            with self.assertRaises(ValueError):
+                vectors.images(elf, bad)
 
     def test_documents_do_not_rename_the_build_folder(self):
         runtime = package.runtime_files(self.source, self.icon)
@@ -347,8 +434,10 @@ class Manifest(unittest.TestCase):
             values = re.search(r"const int " + name + r"\[\] = \{([0-9, ]+)\};", self.launcher).group(1)
             accepted |= {option + (n.strip() if n.strip() != "0" else zero) for n in values.split(",")}
         accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--motion-blur=on", "--motion-blur=off"}
+        accepted |= {"--free-camera=on", "--free-camera=off"}
         accepted |= {"--button-prompts=" + word for word in words(self.launcher, "prompt_words")}
-        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off"):
+        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off",
+                       "--free-camera=on", "--free-camera=off"):
             self.assertIn(f'L"{option}"', self.launcher)
         seen = set()
         for setting in self.profile["settings"]:

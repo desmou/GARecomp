@@ -2,21 +2,25 @@
 # Builds Galerians: Ash (USA) in one copy of ps2-native-recomp, from the disc image at games/galerians/disc.iso (or the image
 # given as the second argument, which port.sh links or copies there).
 #
-#   build_game.sh <tree> [<disc.iso>] [--no-explore]
+#   build_game.sh <tree> [<disc.iso>] [--explore]
 #
-# --no-explore   skip the test run: the vector programs of an earlier build are in games/galerians/vu1 already
+# The game's three vector programs are built from the disc's boot program (galerians_vectors.py), so there is no test run.
+# --explore      also play the opening and the first room headless first, as the build did before, recording any vector
+#                program or entry point that is still missing (for maintainers; about 12 minutes). --no-explore, the
+#                default, is still accepted.
 #
 # Between the tools' own output it prints "progress <0-1> <step>" lines, as the MMX8 and Contra launchers expect.
 set -euo pipefail
 exec 2>&1
 
-tree="${1:?usage: build_game.sh <tree> [<disc.iso>] [--no-explore]}"
+tree="${1:?usage: build_game.sh <tree> [<disc.iso>] [--explore]}"
 shift
 image=
-explore=1
+explore=0
 for option in "$@"; do
   case "$option" in
     --no-explore) explore=0 ;;
+    --explore) explore=1 ;;
     -*) echo "build_game.sh: unknown option $option"; exit 2 ;;
     *) image="$(cd "$(dirname "$option")" && pwd)/$(basename "$option")" ;;
   esac
@@ -51,13 +55,15 @@ tr -d '\r' < "$here/galerians-hud.txt" > "$game/hud.txt"
 tr -d '\r' < "$here/galerians-buttons.txt" > "$game/buttons.txt"
 # The code overlay the game loads from DATA/OVER0.BD2 at 0x2E7000 (galerians_overlay.py).
 "$py" -I "$here/galerians_overlay.py" "$image" "$game"
+# The vector programs, from the boot program on the disc (galerians_vectors.py, galerians-vu-layouts.txt).
+"$py" -I "$here/galerians_vectors.py" "$image" "$game"
 
 say 0.16 "Fetching the graphics and window libraries"
 bash scripts/setup.sh --native-only
 
-# The test run skips the opening film, picks New Game (the title's cursor starts on Load Game, so Up first) and Normal Mode,
-# skips the intro film, talks through the Family Program Room scene and walks about the first room, so the vector programs of
-# the menus and of gameplay are recorded and compiled into the build. Start is not pressed in gameplay: it opens the Serum menu.
+# With --explore, a test run skips the opening film, picks New Game (the title's cursor starts on Load Game, so Up first) and
+# Normal Mode, skips the intro film, talks through the Family Program Room scene and walks about the first room, recording the
+# vector programs and entry points it meets. Start is not pressed in gameplay: it opens the Serum menu.
 # In 16:9 the camera's horizontal projection is scaled by 3/4, so the 3D shows more at the sides (galerians-widescreen.txt). Both
 # halves of the interlaced picture are drawn at the same height, and the game's motion blur follows the player's setting
 # (galerians-picture.txt). The right stick turns the camera around what it looks at (galerians-camera.txt).
@@ -77,13 +83,15 @@ else
 fi
 
 bash scripts/port.sh "$name" "$image" "${options[@]}" | while IFS= read -r line; do
-  case "$line" in
-    "== [1/6]"*) say 0.20 "Reading the disc" ;;
-    "== [3/6]"*) say 0.21 "Translating the game's code" ;;
-    "== [4/6]"*) say 0.22 "Compiling the game" ;;
-    "[port] testing round"*) say 0.40 "Test run: recording the game's vector programs (the longest step)" ;;
-    "== [5/6]"*) say 0.90 "Translating the vector programs" ;;
-    "== [6/6]"*) say 0.92 "Compiling the finished game" ;;
+  case "$explore:$line" in
+    *":== [1/6]"*) say 0.20 "Reading the disc" ;;
+    *":== [3/6]"*) say 0.21 "Translating the game's code" ;;
+    1":== [4/6]"*) say 0.22 "Compiling the game" ;;
+    1":[port] testing round"*) say 0.40 "Test run: recording the game's vector programs (the longest step)" ;;
+    1":== [5/6]"*) say 0.90 "Translating the vector programs" ;;
+    0":== [5/6]"*) say 0.24 "Translating the vector programs" ;;
+    1":== [6/6]"*) say 0.92 "Compiling the finished game" ;;
+    0":== [6/6]"*) say 0.25 "Compiling the game (the longest step)" ;;
   esac
   printf '%s\n' "$line"
 done

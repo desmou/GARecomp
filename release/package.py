@@ -36,8 +36,9 @@ MODES = {"100644": 0o644, "100755": 0o755}
 LAUNCHER = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h",
             "WindowsUpdates.cpp", "WindowsUpdates.h")
 # build_game.sh checks the disc again (check_disc.py) and places the code overlay the game loads from DATA/OVER0.BD2
-# (galerians_overlay.py) on both systems.
+# (galerians_overlay.py) and the vector programs from the boot program (galerians_vectors.py) on both systems.
 SCRIPTS = ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/check_disc.py", "scripts/galerians_overlay.py",
+           "scripts/galerians_vectors.py", "scripts/galerians-vu-layouts.txt",
            "scripts/galerians-entries.txt", "scripts/galerians-widescreen.txt", "scripts/galerians-picture.txt",
            "scripts/galerians-camera.txt", "scripts/galerians-hud.txt", "scripts/galerians-buttons.txt", "scripts/keys.ini")
 # The Linux setup worker, which only the Linux archive carries: the Windows build's folder name (runtime_revision) does

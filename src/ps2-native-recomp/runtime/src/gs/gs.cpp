@@ -60,10 +60,13 @@ bool any();  // PS2_TRACE_DRAWS is set: kick() looks at this flag instead of cal
 //
 // The status bars of play go to the sides instead, as a widescreen PC game puts them: each keeps the distance from its own edge of the
 // screen that it has in 4:3 (left anchored: x * 3/4 in 16:9; right anchored: the same from the right edge). Which 2D that is comes from the
-// game folder's hud.txt: "hud_page <page> [tbw <width>] [rows <top> <bottom>] [texels <top> <bottom>]" names a texture page the status
-// bars come from, and optionally the buffer width it is read with, the rows of the screen its pieces lie in (for a page the status bars
-// share with the message window) and the rows of the texture they are cut from (for a font page whose other glyphs are drawn elsewhere:
-// Galerians: Ash's numbers beside its bars and its damage numbers over the enemies); without the file every 2D stays in the middle. A frame is one of play when its first 2D that would be narrowed is a status bar
+// game folder's hud.txt: "hud_page <page> [tbw <width>] [psm <format>] [rows <top> <bottom>] [cols <left> <right>] [texels <v0> <v1> |
+// texels <u0> <u1> <v0> <v1>] [follows]" names a texture page the status bars come from, and optionally the buffer width and texel
+// format it is read with, the rows and columns of the 4:3 screen its pieces lie in (for a page the status bars share with the message
+// window and other things that stay in the middle) and the texels they are cut from: two numbers are rows of the texture, for shapes
+// drawn with UV (for a font page whose other glyphs are drawn elsewhere: Galerians: Ash's numbers beside its bars and its damage numbers
+// over the enemies); four are a rectangle of texels (Mega Man X8's message window and boss names share a page with its gauges). Without
+// the file every 2D stays in the middle. A frame is one of play when its first 2D that would be narrowed is a status bar
 // piece (a game's pause menu draws its own panels first, and keeps its status bar pieces in the middle with them). The pieces are put
 // together into elements (pieces that touch, the frame before), and an element whose middle is left of the screen's middle goes
 // left; one in the middle or right of it goes right.
@@ -90,8 +93,18 @@ bool scene_buffer(std::uint32_t fbp) { return fbp == g_scene || fbp == g_scene_b
 namespace hud {
 struct Box { std::int32_t x0, x1, y0, y1; };  // pixels from the buffer's offset
 struct Element { Box box; bool left; };
-// a texture page (TBP), its buffer width (0: any), the rows of the screen and the rows of the texture (texels, of shapes drawn with UV)
-struct Rule { std::uint32_t page, tbw; std::int32_t top, bottom, vtop, vbottom; bool follows = false; };
+// a texture page (TBP), its buffer width (0: any), its texel format (~0: any), the rows and columns of the screen, and the texels it is
+// cut from: rows of the texture for shapes drawn with UV (texels with two numbers), or a rectangle of the vertices' UV (four numbers)
+struct Rule {
+    std::uint32_t page, tbw, psm = ~0u;
+    std::int32_t top = INT32_MIN, bottom = INT32_MAX, left = INT32_MIN, right = INT32_MAX;
+    std::int32_t vtop = INT32_MIN, vbottom = INT32_MAX;                              // texels <v0> <v1>
+    std::int32_t u0 = INT32_MIN, u1 = INT32_MAX, v0 = INT32_MIN, v1 = INT32_MAX;     // texels <u0> <u1> <v0> <v1>
+    bool follows = false;
+};
+// The texels of a shape for the rules: the texture's rows it is cut from when drawn with UV (INT32_MIN and INT32_MAX otherwise), and the
+// rectangle of its vertices' UV registers whichever way it is drawn
+struct Texels { std::int32_t vtop, vbottom, u0, u1, v0, v1; };
 std::vector<Rule> g_rules;                   // empty: no hud.txt (or nothing in it)
 // "label_page <page> [tbw <width>] [rows <top> <bottom>] [texels <top> <bottom>]": 2D from that page (and those rows) is a label the game
 // puts in the scene. It is made narrower as other 2D, but it does not decide whether a frame is one of play: Galerians: Ash draws its
@@ -194,17 +207,32 @@ void load() {
             g_edges.push_back(edge);
             continue;
         }
-        std::istringstream words(std::string(line).substr(0, std::string(line).find('#')));
-        std::string word;
-        unsigned page = 0;
-        if (!(words >> word) || (word != "hud_page" && word != "label_page") || !(words >> std::hex >> page >> std::dec)) continue;
-        Rule r{page & 0x3FFFu, 0u, INT32_MIN, INT32_MAX, INT32_MIN, INT32_MAX};
+        std::vector<std::string> words;
+        {
+            std::istringstream in(std::string(line).substr(0, std::string(line).find('#')));
+            for (std::string w; in >> w;) words.push_back(w);
+        }
+        if (words.size() < 2 || (words[0] != "hud_page" && words[0] != "label_page")) continue;
+        const std::string &word = words[0];
+        Rule r{static_cast<std::uint32_t>(std::strtoul(words[1].c_str(), nullptr, 16)) & 0x3FFFu, 0u};
+        const auto is_number = [&](std::size_t i) {
+            if (i >= words.size()) return false;
+            char *end = nullptr;
+            std::strtol(words[i].c_str(), &end, 10);
+            return end != words[i].c_str() && *end == '\0';
+        };
+        const auto num = [&](std::size_t i) { return static_cast<std::int32_t>(std::strtol(words[i].c_str(), nullptr, 10)); };
         bool good = true;
-        for (std::string key; good && words >> key;) {
-            if (key == "tbw") good = static_cast<bool>(words >> r.tbw);
-            else if (key == "rows") good = static_cast<bool>(words >> r.top >> r.bottom) && r.top <= r.bottom;
-            else if (key == "texels") good = static_cast<bool>(words >> r.vtop >> r.vbottom) && r.vtop <= r.vbottom;
-            else if (key == "follows" && word == "hud_page") r.follows = true;
+        for (std::size_t i = 2; good && i < words.size();) {
+            const std::string &key = words[i];
+            if (key == "tbw" && is_number(i + 1)) r.tbw = static_cast<std::uint32_t>(num(i + 1)), i += 2;
+            else if (key == "psm" && is_number(i + 1)) r.psm = static_cast<std::uint32_t>(num(i + 1)), i += 2;
+            else if (key == "rows" && is_number(i + 2)) r.top = num(i + 1), r.bottom = num(i + 2), good = r.top <= r.bottom, i += 3;
+            else if (key == "cols" && is_number(i + 2)) r.left = num(i + 1), r.right = num(i + 2), good = r.left <= r.right, i += 3;
+            else if (key == "texels" && is_number(i + 4))
+                r.u0 = num(i + 1), r.u1 = num(i + 2), r.v0 = num(i + 3), r.v1 = num(i + 4), good = r.u0 <= r.u1 && r.v0 <= r.v1, i += 5;
+            else if (key == "texels" && is_number(i + 2)) r.vtop = num(i + 1), r.vbottom = num(i + 2), good = r.vtop <= r.vbottom, i += 3;
+            else if (key == "follows" && word == "hud_page") r.follows = true, ++i;
             else good = false;
         }
         if (good) (word == "label_page" ? g_labels : g_rules).push_back(r);
@@ -216,8 +244,11 @@ void load() {
         std::snprintf(text, sizeof text, "texture page %X", r.page);
         std::string what = text;
         if (r.tbw) what += " read " + std::to_string(r.tbw * 64) + " wide";
+        if (r.psm != ~0u) what += " in format " + std::to_string(r.psm);
         if (r.top != INT32_MIN) what += " in rows " + std::to_string(r.top) + " to " + std::to_string(r.bottom);
+        if (r.left != INT32_MIN) what += " in columns " + std::to_string(r.left) + " to " + std::to_string(r.right);
         if (r.vtop != INT32_MIN) what += " cut from its rows " + std::to_string(r.vtop) + " to " + std::to_string(r.vbottom);
+        if (r.u0 != INT32_MIN) what += " from texels " + std::to_string(r.u0) + "-" + std::to_string(r.u1) + " x " + std::to_string(r.v0) + "-" + std::to_string(r.v1);
         if (r.follows) what += ", after the others";
         return what;
     };
@@ -227,13 +258,14 @@ void load() {
         std::fprintf(stderr, "[wide2d] %s: in widescreen the status bars of %s go to the sides\n", path.c_str(), describe(r).c_str());
 }
 
-// Whether a textured shape of page `tbp` read `tbw` wide, covering rows [top, bottom] (pixels from the buffer's offset) and cut from the
-// texture's rows [vtop, vbottom] (INT32_MIN and INT32_MAX when not drawn with UV), is a status bar piece.
-bool piece(std::uint32_t tbp, std::uint32_t tbw, std::int32_t top, std::int32_t bottom, std::int32_t vtop, std::int32_t vbottom,
-           const std::vector<Rule> &rules = g_rules) {
+// Whether a textured shape of page `tbp` read `tbw` wide in format `psm`, covering `box` (pixels from the buffer's offset) and cut from
+// `tex`, is a status bar piece (or, with g_labels, a label).
+bool piece(std::uint32_t tbp, std::uint32_t tbw, std::uint32_t psm, const Box &box, const Texels &tex, const std::vector<Rule> &rules = g_rules) {
     for (const Rule &r : rules)
-        if (r.page == tbp && (r.tbw == 0 || r.tbw == tbw) && top >= r.top && bottom <= r.bottom && vtop >= r.vtop && vbottom <= r.vbottom &&
-            (!r.follows || g_frame == 1)) return true;
+        if (r.page == tbp && (r.tbw == 0 || r.tbw == tbw) && (r.psm == ~0u || r.psm == psm) && box.y0 >= r.top && box.y1 <= r.bottom &&
+            box.x0 >= r.left && box.x1 <= r.right && tex.vtop >= r.vtop && tex.vbottom <= r.vbottom &&
+            tex.u0 >= r.u0 && tex.u1 <= r.u1 && tex.v0 >= r.v0 && tex.v1 <= r.v1 && (!r.follows || g_frame == 1))
+            return true;
     return false;
 }
 
@@ -397,11 +429,24 @@ const Vertex *look(const State &s, std::uint32_t prim, int needed, Vertex *out) 
     }
     const std::int32_t w16 = static_cast<std::int32_t>(width) * 16;
     if (!copy && lo <= 2 * 16 && hi >= w16 - 2 * 16) why = "edge to edge";
-    // PS2_WIDE2D_FRAME=<n>: every 2D shape of frames n and n+1, and what became of it
-    static const std::uint64_t log_frame = std::strtoull(ps2::os::env("PS2_WIDE2D_FRAME").c_str(), nullptr, 10);
+    // PS2_WIDE2D_FRAME=<n>[,<n>...]: every 2D shape of frames n and n+1, and what became of it
+    static const std::vector<std::uint64_t> log_frames = [] {
+        std::vector<std::uint64_t> v;
+        const std::string text = ps2::os::env("PS2_WIDE2D_FRAME");
+        for (const char *p = text.c_str(); *p;) {
+            char *end = nullptr;
+            const std::uint64_t n = std::strtoull(p, &end, 10);
+            if (end == p) break;
+            if (n) v.push_back(n);
+            p = *end ? end + 1 : end;
+        }
+        return v;
+    }();
     // PS2_WIDE2D_PAGE=<tbp>: every 2D shape of that texture page, in any frame (where a game uses a page of its status bars elsewhere)
     static const std::uint32_t log_page = static_cast<std::uint32_t>(std::strtoul(ps2::os::env("PS2_WIDE2D_PAGE").c_str(), nullptr, 16));
-    if ((log_frame && frame_count() >= log_frame && frame_count() < log_frame + 2) || (log_page && textured && tbp == log_page)) [[unlikely]] {
+    const bool log_this = std::any_of(log_frames.begin(), log_frames.end(), [](std::uint64_t n) { return frame_count() >= n && frame_count() < n + 2; }) ||
+                          (log_page && textured && tbp == log_page);
+    if (log_this) [[unlikely]] {
         std::uint32_t u0 = ~0u, u1 = 0, v0 = ~0u, v1 = 0;
         for (int i = 0; i < needed; ++i)
             u0 = std::min(u0, s.queue[i].u), u1 = std::max(u1, s.queue[i].u), v0 = std::min(v0, s.queue[i].v), v1 = std::max(v1, s.queue[i].v);
@@ -423,10 +468,17 @@ const Vertex *look(const State &s, std::uint32_t prim, int needed, Vertex *out) 
     }
     ++g_squeezed;
     // the status bars: left or right anchored in a frame of play (hud.txt)
-    const bool hud_piece = textured && !hud::g_rules.empty() && hud::piece(tbp, static_cast<std::uint32_t>(c.tex0 >> 14) & 0x3Fu, top / 16, bottom / 16, vtop, vbottom);
+    hud::Texels texels{vtop, vbottom, INT32_MAX, INT32_MIN, INT32_MAX, INT32_MIN};
+    for (int i = 0; i < needed; ++i) {
+        const auto u = static_cast<std::int32_t>(s.queue[i].u) / 16, v = static_cast<std::int32_t>(s.queue[i].v) / 16;
+        texels.u0 = std::min(texels.u0, u), texels.u1 = std::max(texels.u1, u), texels.v0 = std::min(texels.v0, v), texels.v1 = std::max(texels.v1, v);
+    }
+    const std::uint32_t tbw = static_cast<std::uint32_t>(c.tex0 >> 14) & 0x3Fu, psm = static_cast<std::uint32_t>(c.tex0 >> 20) & 0x3Fu;
+    const hud::Box shape_box{lo / 16, hi / 16, top / 16, bottom / 16};
+    const bool hud_piece = textured && !hud::g_rules.empty() && hud::piece(tbp, tbw, psm, shape_box, texels);
     // label_page: a label in the scene does not decide it
     const bool label = !hud_piece && ((textured && !hud::g_labels.empty() &&
-                                       hud::piece(tbp, static_cast<std::uint32_t>(c.tex0 >> 14) & 0x3Fu, top / 16, bottom / 16, vtop, vbottom, hud::g_labels)) ||
+                                       hud::piece(tbp, tbw, psm, shape_box, texels, hud::g_labels)) ||
                                       (hud::g_labels_outside && hud::outside_rows(top / 16, bottom / 16)));
     if (hud::g_frame < 0 && !label) {
         hud::g_frame = hud_piece ? 1 : 0;
@@ -856,19 +908,17 @@ void local_copy() {
     const std::uint32_t dbp = static_cast<std::uint32_t>(buf >> 32) & 0x3FFFu, dbw = static_cast<std::uint32_t>(buf >> 48) & 0x3Fu, dpsm = static_cast<std::uint32_t>(buf >> 56) & 0x3Fu;
     const std::uint32_t ssax = static_cast<std::uint32_t>(pos) & 0x7FFu, ssay = static_cast<std::uint32_t>(pos >> 16) & 0x7FFu;
     const std::uint32_t dsax = static_cast<std::uint32_t>(pos >> 32) & 0x7FFu, dsay = static_cast<std::uint32_t>(pos >> 48) & 0x7FFu;
-    const std::uint32_t dir = static_cast<std::uint32_t>(pos >> 59) & 3u;
     const std::uint32_t rrw = static_cast<std::uint32_t>(reg) & 0xFFFu, rrh = static_cast<std::uint32_t>(reg >> 32) & 0xFFFu;
+    // TRXPOS.DIR (bits 59..60) selects the GS pixel-transmission scan order for overlapping copies;
+    // it does NOT flip or mirror the copied rectangle (dst(x, y) always receives src(x, y)).
+    // Buffering the source rectangle first already preserves overlap semantics without flipping.
     std::vector<std::uint32_t> pixels(static_cast<std::size_t>(rrw) * rrh);
     for (std::uint32_t y = 0; y < rrh; ++y)
         for (std::uint32_t x = 0; x < rrw; ++x)
             pixels[y * rrw + x] = read_pixel(spsm, sbp, sbw, (ssax + x) & 0x7FFu, (ssay + y) & 0x7FFu);
-    for (std::uint32_t y = 0; y < rrh; ++y) {
-        const std::uint32_t sy = (dir & 2u) ? rrh - 1 - y : y;
-        for (std::uint32_t x = 0; x < rrw; ++x) {
-            const std::uint32_t sx = (dir & 1u) ? rrw - 1 - x : x;
-            write_pixel(dpsm, dbp, dbw, (dsax + x) & 0x7FFu, (dsay + y) & 0x7FFu, pixels[sy * rrw + sx]);
-        }
-    }
+    for (std::uint32_t y = 0; y < rrh; ++y)
+        for (std::uint32_t x = 0; x < rrw; ++x)
+            write_pixel(dpsm, dbp, dbw, (dsax + x) & 0x7FFu, (dsay + y) & 0x7FFu, pixels[y * rrw + x]);
 }
 
 void load_clut(std::uint64_t tex0) {
@@ -1803,9 +1853,10 @@ std::atomic<std::uint32_t> g_downloads{0};
 //    sent as a ticket; the drawing thread puts the saved depth back when that upload is the download's rectangle and format and has
 //    had no data yet, and otherwise uploads the real bytes, read from the copy.
 // Only rectangles that are whole pages of PSMZ32, PSMZ16 or PSMZ16S, downloaded in one piece into main memory, on the compute path,
-// where page guards exist (Windows). On by default on Windows since a player's Digital Devil Saga confirmed it (#122: no hang,
-// no touch, same pictures, the frame 9.4 to 5.5 ms); elsewhere guard() says no anyway. PS2_DEPTH_TRIP=0 turns it off (every depth
-// download waits, as before), =1 on; PS2_DEPTH_TRIP_LOG=1 prints what it did once in a while.
+// where page guards exist (Windows, Linux). On by default on Windows since a player's Digital Devil Saga confirmed it (#122: no hang,
+// no touch, same pictures, the frame 9.4 to 5.5 ms); off by default on Linux until it has been checked on more machines (#173);
+// elsewhere guard() says no anyway. PS2_DEPTH_TRIP=0 turns it off (every depth download waits, as before), =1 on;
+// PS2_DEPTH_TRIP_LOG=1 prints what it did once in a while.
 namespace {
 namespace trip {
 #ifdef PS2_GPU
@@ -1814,7 +1865,7 @@ constexpr std::uint32_t kSlots = gpu::kTripSlots;
 bool enabled() {
     static const bool on = [] {
         const char *v = std::getenv("PS2_DEPTH_TRIP");
-        if (!v || !*v) {  // the default: on where page guards exist (read on first use, so switches.txt is seen)
+        if (!v || !*v) {  // the default: on on Windows, off on Linux for now (read on first use, so switches.txt is seen)
 #if defined(_WIN32) && !defined(__EMSCRIPTEN__)
             return true;
 #else
@@ -1991,45 +2042,65 @@ std::vector<std::uint8_t> fetch(std::uint32_t k, std::uint32_t id) {
     return s.real;
 }
 
-// Makes right every trip pick() chooses (called under g_mutex for each slot that is not free): an armed one is marked as being made
-// right, its real bytes are taken from the drawing thread (waiting for it if need be) with g_mutex released, then written into main
-// memory and the guard dropped; one that another thread is making right is waited for (on its count, not on the mutex). So no thread
-// ever waits for the drawing thread while holding g_mutex.
+// Two trips may share a page at their ends (Digital Devil Saga downloads two depth buffers straight after each other into main memory,
+// neither on a page boundary). A shared page can only be opened once the bytes of every trip on it are in place, so trips that share
+// pages, directly or through others, are made right together: a group.
+bool share_pages(const Armed &a, const Armed &b) { return a.page_lo < b.page_hi && b.page_lo < a.page_hi; }
+
+// Makes right every trip pick() chooses, with its whole group (called under g_mutex for each slot that is not free): the armed ones
+// are marked as being made right, their real bytes are taken from the drawing thread (waiting for it if need be) with g_mutex
+// released, then all of them are written into main memory and their guards dropped at once. A group another thread is making right
+// is waited for (on its count, not on the mutex). So no thread ever waits for the drawing thread while holding g_mutex.
 template <class Pick>
 void resolve(Pick pick) {
     for (;;) {
         std::uint32_t mine[kSlots], ids[kSlots], n = 0, theirs = kSlots, seen = 0;
         {
             std::lock_guard lock(g_mutex);
-            for (std::uint32_t k = 0; k < kSlots; ++k) {
-                Armed &a = g_armed[k];
-                const std::uint32_t state = a.state.load();
-                if (state == kFree || !pick(a)) continue;
-                if (state == kArmed) {
-                    a.state.store(kResolving);
-                    ids[n] = a.id.load();
-                    mine[n++] = k;
-                } else if (theirs == kSlots) {
-                    theirs = k;
-                    seen = a.freed.load();
+            bool in[kSlots] = {};
+            for (std::uint32_t k = 0; k < kSlots; ++k) in[k] = g_armed[k].state.load() != kFree && pick(g_armed[k]);
+            for (bool grew = true; grew;) {  // the groups of the picked ones
+                grew = false;
+                for (std::uint32_t k = 0; k < kSlots; ++k) {
+                    if (in[k] || g_armed[k].state.load() == kFree) continue;
+                    for (std::uint32_t j = 0; j < kSlots && !in[k]; ++j) in[k] = in[j] && share_pages(g_armed[j], g_armed[k]);
+                    grew = grew || in[k];
                 }
+            }
+            for (std::uint32_t k = 0; k < kSlots && theirs == kSlots; ++k)
+                if (in[k] && g_armed[k].state.load() == kResolving) {
+                    theirs = k;
+                    seen = g_armed[k].freed.load();
+                }
+            // While another thread makes a group right, take nothing: a trip that shares its pages is in that group and its thread's.
+            for (std::uint32_t k = 0; k < kSlots && theirs == kSlots; ++k) {
+                Armed &a = g_armed[k];
+                if (!in[k]) continue;
+                a.state.store(kResolving);
+                ids[n] = a.id.load();
+                mine[n++] = k;
             }
         }
         if (!n && theirs == kSlots) return;
-        for (std::uint32_t i = 0; i < n; ++i) {
-            const std::vector<std::uint8_t> real = fetch(mine[i], ids[i]);
+        if (n) {
+            std::vector<std::uint8_t> real[kSlots];
+            for (std::uint32_t i = 0; i < n; ++i) real[i] = fetch(mine[i], ids[i]);
             std::lock_guard lock(g_mutex);
-            Armed &a = g_armed[mine[i]];
-            std::uint8_t *lo = a.lo.load(), *hi = a.hi.load();
-            queue::guard(a.page_lo, static_cast<std::size_t>(a.page_hi - a.page_lo), false);
-            if (real.size() == static_cast<std::size_t>(hi - lo)) std::memcpy(lo, real.data(), real.size());
-            a.state.store(kFree);
-            g_armed_count.fetch_sub(1);
-            g_counts.resolved.fetch_add(1);
-            a.freed.fetch_add(1);
-            queue::notify(a.freed);
-        }
-        if (theirs != kSlots) {
+            for (std::uint32_t i = 0; i < n; ++i) {
+                const Armed &a = g_armed[mine[i]];
+                queue::guard(a.page_lo, static_cast<std::size_t>(a.page_hi - a.page_lo), false);
+            }
+            for (std::uint32_t i = 0; i < n; ++i) {
+                Armed &a = g_armed[mine[i]];
+                std::uint8_t *lo = a.lo.load(), *hi = a.hi.load();
+                if (real[i].size() == static_cast<std::size_t>(hi - lo)) std::memcpy(lo, real[i].data(), real[i].size());
+                a.state.store(kFree);
+                g_armed_count.fetch_sub(1);
+                g_counts.resolved.fetch_add(1);
+                a.freed.fetch_add(1);
+                queue::notify(a.freed);
+            }
+        } else {
             if (queue::role() == queue::Role::Vu) queue::outbox().flush();  // its held batch may hold the download the other thread waits for
             Armed &a = g_armed[theirs];
             for (std::uint32_t f = a.freed.load(); f == seen; f = a.freed.load()) queue::wait(a.freed, f, queue::Wait::Download);
@@ -2077,16 +2148,21 @@ bool arm(const DownloadKey &key, std::uint8_t *data, std::uint32_t qwords) {
     const auto meets = [&](const Armed &a) { return a.page_lo < page_hi && page_lo < a.page_hi; };
     // the same bytes again: the new download overwrites all of them, so the old ones are never seen; it takes the old one's slot
     const auto same = [&](const Armed &a) { return a.state.load() == kArmed && a.lo.load() == lo && a.hi.load() == hi; };
+    // In the way: a trip whose bytes this download overwrites in part, or one on these pages that is being made right (that thread
+    // opens its pages when it is done). One that only shares a page at the ends, with bytes of its own, stays: the two are a group.
+    const auto in_way = [&](const Armed &a) {
+        return meets(a) && !same(a) && ((a.lo.load() < hi && lo < a.hi.load()) || a.state.load() == kResolving);
+    };
     for (bool full = false;;) {
         // Trips in the way are made right first, with g_mutex released (only this thread arms, so they stay so).
-        resolve([&](const Armed &a) { return full || (meets(a) && !same(a)); });
+        resolve([&](const Armed &a) { return full || in_way(a); });
         std::lock_guard lock(g_mutex);
         std::uint32_t slot = kSlots;
         bool busy = false;
         for (std::uint32_t k = 0; k < kSlots; ++k) {
             const Armed &a = g_armed[k];
             if (same(a)) slot = k;
-            else if (a.state.load() != kFree && meets(a)) busy = true;  // another thread began to make it right meanwhile
+            else if (a.state.load() != kFree && in_way(a)) busy = true;  // another thread began to make it right meanwhile
         }
         if (busy) continue;
         for (std::uint32_t k = 0; k < kSlots && slot == kSlots; ++k)
@@ -2168,7 +2244,8 @@ bool trip_restore(const TripTicket &ticket, std::uint32_t qwc) {
                       ((buf >> 56) & 0x3Fu) == ((s.buf >> 24) & 0x3Fu) && ((pos >> 32) & 0x7FFu) == (s.pos & 0x7FFu) && ((pos >> 48) & 0x7FFu) == ((s.pos >> 16) & 0x7FFu) &&
                       (reg & 0xFFFu) == (s.reg & 0xFFFu) && ((reg >> 32) & 0xFFFu) == ((s.reg >> 32) & 0xFFFu);
     if (!same || !gpu::trip_restore(ticket.slot % trip::kSlots, s.first, s.bytes)) return false;
-    g_transfer.active = false;
+    // g_transfer stays as it is: an upload on this path (the card's) hands its data to gpu::image_data, which does not count x and y,
+    // so after a whole upload the transfer is still active until the next TRXDIR, and a save state must say the same either way.
     trip::g_counts.restored.fetch_add(1);
     trip::report();
     return true;

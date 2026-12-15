@@ -334,9 +334,9 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn("hud::holds(", gs)
         self.assertIn('" depth_tested_is_3d_below %x"', gs)
         self.assertIn("world = s.queue[i].z < hud::g_depth_world_below;", gs)
-        self.assertIn('else if (key == "texels")', gs)
-        self.assertIn('else if (key == "follows" && word == "hud_page") r.follows = true;', gs)
-        self.assertIn("(!r.follows || g_frame == 1)) return true;", gs)
+        self.assertIn('else if (key == "texels" && is_number(i + 2)) r.vtop = num(i + 1), r.vbottom = num(i + 2)', gs)  # rows of the texture
+        self.assertIn('else if (key == "follows" && word == "hud_page") r.follows = true, ++i;', gs)
+        self.assertIn("(!r.follows || g_frame == 1))\n            return true;", gs)
         self.assertIn('std::string(flag) == "labels_outside_hud_rows"', gs)
         self.assertIn("if (hud::g_frame < 0 && !label) {", gs)
         # Frame generation records a 2D shape where the widescreen picture draws it, not where the game put it.

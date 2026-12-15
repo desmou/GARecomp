@@ -45,6 +45,10 @@ touch "$game/entries.txt"
 sort -u "$here/galerians-entries.txt" "$game/entries.txt" | tr -d '\r' | grep -v '^$' > "$game/entries.new" || true
 mv -f "$game/entries.new" "$game/entries.txt"
 
+# In widescreen the boot screens are shown 4:3: the game folder's hud.txt says how few 3D shapes make a 2D screen (galerians-hud.txt).
+tr -d '\r' < "$here/galerians-hud.txt" > "$game/hud.txt"
+# The button prompts setting draws the game's button icons as another controller's: buttons.txt names them (galerians-buttons.txt).
+tr -d '\r' < "$here/galerians-buttons.txt" > "$game/buttons.txt"
 # The code overlay the game loads from DATA/OVER0.BD2 at 0x2E7000 (galerians_overlay.py).
 "$py" -I "$here/galerians_overlay.py" "$image" "$game"
 
@@ -54,7 +58,10 @@ bash scripts/setup.sh --native-only
 # The test run skips the opening film, picks New Game (the title's cursor starts on Load Game, so Up first) and Normal Mode,
 # skips the intro film, talks through the Family Program Room scene and walks about the first room, so the vector programs of
 # the menus and of gameplay are recorded and compiled into the build. Start is not pressed in gameplay: it opens the Serum menu.
-options=(--native-only)
+# In 16:9 the camera's horizontal projection is scaled by 3/4, so the 3D shows more at the sides (galerians-widescreen.txt). Both
+# halves of the interlaced picture are drawn at the same height, and the game's motion blur follows the player's setting
+# (galerians-picture.txt).
+options=(--native-only --toggles "$here/galerians-widescreen.txt" --toggles "$here/galerians-picture.txt")
 frames=10000
 if [ "$explore" = 1 ]; then
   rm -rf "$game/shots"

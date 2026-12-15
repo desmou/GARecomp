@@ -47,7 +47,7 @@ $app for Linux
   $(basename "$0") shortcut    add the game to the applications menu ($(basename "$0") shortcut --remove takes it away)
 
 --portable keeps the game and saves in a Data folder beside this launcher. In play, F1 opens the quick menu (resolution,
-frame rate, picture look, widescreen, keys), F11 switches fullscreen, F5 and F8 quick save and load.
+frame rate, picture look, widescreen, motion blur, keys), F11 switches fullscreen, F5 and F8 quick save and load.
 EOF
 }
 
@@ -138,7 +138,8 @@ forget_previous() {
 }
 
 # The first start picks the resolution that fills the screen, and made pictures only on a screen that refreshes at one of
-# the offered rates, as the Windows launcher does; afterwards the quick menu (F1) changes them in keys.ini.
+# the offered rates, as the Windows launcher does; afterwards the quick menu (F1) changes them in keys.ini. Galerians: Ash
+# draws 224 lines a picture (half of an interlaced TV picture), so each step of the resolution adds 224 lines.
 first_keys() {
   local keys="$data/keys.ini" mode height=1080 width=1920 rate=60 scale fps=off lines
   [ ! -f "$keys" ] || return 0
@@ -148,11 +149,11 @@ first_keys() {
     rate="$(grep -oE '[0-9]+(\.[0-9]+)?\*' <<< "$mode" | tr -d '*' | cut -d. -f1)"
   fi
   lines=$(( height < width * 3 / 4 ? height : width * 3 / 4 ))
-  scale=$(( (lines + 447) / 448 ))
+  scale=$(( (lines + 223) / 224 ))
   (( scale < 1 )) && scale=1
   (( scale > 6 )) && scale=6
   for wanted in 120 180 240; do (( rate >= wanted - 5 && rate <= wanted + 5 )) && fps=$wanted; done
-  sed -e "s/^# scale = 1\$/scale = $scale/" -e "s/^# fps = off\$/fps = $fps/" "$source_dir/scripts/keys.ini" > "$keys.tmp"
+  sed -E -e "s/^(# )?scale = [0-9]+\$/scale = $scale/" -e "s/^# fps = off\$/fps = $fps/" "$source_dir/scripts/keys.ini" > "$keys.tmp"
   mv -f "$keys.tmp" "$keys"
 }
 
@@ -182,6 +183,7 @@ setting() {
     --fps-counter) set_key show_fps "$value" ;;
     --stick-deadzone) [[ "$value" =~ ^[0-9]+$ ]] && set_key stick_deadzone "$value" ;;
     --button-prompts) set_key button_prompts "$value" ;;
+    --motion-blur) case "$value" in on|off) set_key motion_blur "$value" ;; *) return 1 ;; esac ;;
     --hdr|--hdr-paper-white|--hdr-peak) echo "HDR is not available on Linux: $1 is ignored." ;;
     *) return 1 ;;
   esac
@@ -238,7 +240,7 @@ play() {
     case "$arg" in
       --fullscreen) window=--fullscreen ;;
       --window|--windowed) window=--window ;;
-      --scale=*|--fps=*|--aspect=*|--look=*|--sharp-2d=*|--vsync=*|--fps-counter=*|--stick-deadzone=*|--button-prompts=*|--hdr*=*)
+      --scale=*|--fps=*|--aspect=*|--look=*|--sharp-2d=*|--vsync=*|--fps-counter=*|--stick-deadzone=*|--button-prompts=*|--motion-blur=*|--hdr*=*)
         setting "$arg" || { echo "unknown setting $arg (see recomplauncher.json for the choices)" >&2; exit 2; } ;;
       *) args+=("$arg") ;;
     esac

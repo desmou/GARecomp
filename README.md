@@ -94,17 +94,23 @@ With the game and launcher closed, back up `Memory Cards\galerians.ps2`, `keys.i
 
 Choose the settings in the launcher's **Graphics** page, or press **F1** during play to open the quick menu over the paused game. Both write the same lines of `keys.ini`.
 
-- **Resolution** draws the game at 1 to 6 times the console's own resolution. 3× fills a 1080p screen, 4× a 1440p screen and 5× a 4K screen.
+- **Aspect ratio** Widescreen (16:9) shows more of each room at the sides instead of stretching the picture. Text and menus keep their shape in the middle of the screen, the status display (level, HP, AP and Nalcon) moves to the right edge, and films and the boot screens stay 4:3. **F1** switches it during play.
+- **Resolution** draws the game at 1 to 6 times the console's own resolution. The game draws 224 lines a picture, half of an interlaced TV picture, so 2× has all 448 lines the console shows, 4× suits a 720p screen, 5× a 1080p screen and 6× a 1440p screen or larger. The launcher picks the one that fits your screen when it first sets up the game.
+- **Motion blur** On, as on the console, the game blends each picture of its 3D scenes with the one before, which leaves a faint trail behind whatever moves. Off keeps motion sharp. **F1** switches it during play.
 - **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off.
 - **Picture look** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** steps through the looks during play.
 - **Text and menus** sets how sharply the 2D parts are drawn above 1×.
 - **VSync**, **FPS counter**, **HDR** and **Window mode** work as in the other recomps of this family; **F11** or **Alt+Enter** switches fullscreen during play.
 
-Widescreen is not available for Galerians: Ash yet: the picture stays 4:3. Leave the quick menu's **Picture shape** at 4:3, since 16:9 only stretches the picture.
+The picture holds still: on the console every other picture is drawn half a line lower, which makes edges shimmer, and the build removes that shift with PCSX2's no-interlacing patch for this disc.
 
 ## Controls
 
-A controller works as soon as it is plugged in; its buttons are those of the PlayStation pad in the same places. The keyboard and mouse stand for the pad's buttons as follows.
+A controller works as soon as it is plugged in; its buttons are those of the PlayStation pad in the same places.
+
+**Button prompts** chooses the button icons of the Option screen's controls: **PlayStation** (Cross, Circle, Square, Triangle), **Xbox** (A, B, X, Y), **Nintendo Switch** (B, A, Y, X, in the same places as the Xbox letters' buttons) or **The game's own**. **Automatic**, the default, follows the controller in port 1 and keeps the game's own icons with a keyboard. The icons are drawn sharply at the game's resolution from Kenney's Input Prompts (CC0). Set it in the launcher's **Controls** page or the quick menu. The picture of the controller on that screen stays a PlayStation 2 pad, and the arrows of the left-handed layout (E) stay as the game draws them.
+
+The keyboard and mouse stand for the pad's buttons as follows.
 
 | PlayStation button | Default keys |
 | --- | --- |
@@ -124,7 +130,7 @@ Press **F1** and choose **Keys** to see or change them during play, or use **Con
 
 ## Known limitations
 
-This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A scene the setup's test run did not reach compiles its vector programs the first time it is shown, which can stutter once. Widescreen and other controllers' button prompts are not available yet. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
+This is a first preview. Testing so far covered building from the disc and automated, muted runs of the opening film, the title screen, a new game on Normal Mode, the intro film and about a minute and a half of play in the first room, on one Windows 11 PC with an Nvidia card. Sound, a complete playthrough, hands-on controller testing, memory card saves, AMD and Intel graphics cards, Windows 10 and Linux remain open. A scene the setup's test run did not reach compiles its vector programs the first time it is shown, which can stutter once. The widened view and the status display at its edge have been checked in the first rooms only. Button prompts were checked on the Option screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/galerians-buttons.txt`. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
 
 ## Building from source
 

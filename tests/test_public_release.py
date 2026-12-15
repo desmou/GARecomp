@@ -154,7 +154,8 @@ class EmbeddedSource(unittest.TestCase):
         for name in ("LLVM.txt", "MinGW-runtime.txt", "Winpthreads.txt"):
             self.assertIn("Notices/" + name, self.payload)
         for name in ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/galerians-entries.txt",
-                     "scripts/check_disc.py", "scripts/galerians_overlay.py", "scripts/keys.ini",
+                     "scripts/check_disc.py", "scripts/galerians_overlay.py", "scripts/galerians-widescreen.txt",
+                     "scripts/galerians-picture.txt", "scripts/galerians-hud.txt", "scripts/galerians-buttons.txt", "scripts/keys.ini",
                      "ps2-native-recomp/scripts/port.sh", "ps2-native-recomp/scripts/setup.sh",
                      "ps2-native-recomp/scripts/portable.ps1", "ps2-native-recomp/CMakeLists.txt",
                      "ps2-native-recomp/LICENSE", "LICENSE", "README.md", "THIRD_PARTY.md",
@@ -167,6 +168,69 @@ class EmbeddedSource(unittest.TestCase):
         self.assertEqual(lines, sorted(set(lines)))
         for line in lines:
             self.assertRegex(line, r"^([0-9a-f]{6}|002E7000_E61845B4:[0-9a-f]+)$")
+
+    def test_widescreen_toggle_is_the_projection_factor(self):
+        # The address and the 16:9 instruction only: the game's own code at it comes from the player's disc.
+        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-widescreen.txt").read_text(encoding="ascii").splitlines()]
+        self.assertEqual([fields for fields in lines if fields], [["001E0100", "3C013F40", "widescreen"]])
+        self.assertIn('--toggles "$here/galerians-widescreen.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+
+    def test_picture_instructions(self):
+        # Both fields drawn at one height (always), and the motion blur strength read as 0 while the player has it off.
+        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-picture.txt").read_text(encoding="ascii").splitlines()]
+        self.assertEqual([fields for fields in lines if fields], [["001F0D5C", "30420000", "always"], ["001F112C", "00000000", "always"],
+                                                                  ["00100148", "24030000", "motion_blur_off"]])
+        self.assertIn('--toggles "$here/galerians-picture.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+        translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
+        for condition in ('condition == "always"', 'condition == "motion_blur_off"'):
+            self.assertIn(condition, translator)
+        keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
+        self.assertIn('name == "motionblur"', keymap)
+        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        self.assertIn('"motionblur", now.blur ? "motion_blur = on" : "motion_blur = off"', launcher)
+
+    def test_large_texture_coordinates_are_numbers(self):
+        # The game's last draw of a 3D frame and its film subtitles use S, T and Q with an exponent of 255 (no NaN on the GS).
+        gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
+        self.assertEqual(gs.count("set_stq(v, sbits, tbits, qbits);"), 2)
+        self.assertNotIn("std::memcpy(&v.s, &sbits, 4);\n    std::memcpy(&v.t, &tbits, 4);\n    v.u", gs)
+
+    def test_boot_screens_stay_4_3(self):
+        # The boot screens draw 12 to 14 shapes in perspective, the title 90 and more: hud.txt's min_3d sits between.
+        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-hud.txt").read_text(encoding="ascii").splitlines()]
+        self.assertEqual([fields for fields in lines if fields][0], ["min_3d", "50"])
+        self.assertIn('"$here/galerians-hud.txt" > "$game/hud.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+        gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
+        self.assertIn('" min_3d %u"', gs)
+        self.assertIn("g_3d >= hud::g_min_3d", gs)
+
+    def test_button_icons_reach_the_game_folder(self):
+        art = (ROOT / package.VENDORED / "runtime/src/gs/gpu/button_art.inc").read_text(encoding="utf-8")
+        drawn = {(int(style), name) for style, name in re.findall(r'\{([0-9]), "([a-z_0-9]+)"', art)}
+        icons = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-buttons.txt").read_text(encoding="ascii").splitlines()]
+        icons = [fields for fields in icons if fields]
+        self.assertTrue(icons)
+        for word, hash_, buttons in icons:
+            self.assertEqual(word, "icon")
+            self.assertRegex(hash_, r"^[0-9a-f]{16}$")
+            self.assertLessEqual(len(buttons.split("/")), 2)  # one button, or two one above the other
+            for button in buttons.split("/"):
+                for style in (2, 3, 4):  # PlayStation, Xbox and Nintendo Switch each have a picture of the button
+                    self.assertIn((style, button), drawn)
+        self.assertEqual(len({fields[1] for fields in icons}), len(icons))
+        self.assertIn('"$here/galerians-buttons.txt" > "$game/buttons.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+        self.assertIn("upper.find('/')", (ROOT / package.VENDORED / "runtime/src/gs/gpu/buttons.inc").read_text(encoding="utf-8"))
+        self.assertIn("Creative Commons Zero", art)
+
+    def test_status_display_goes_to_the_right_edge(self):
+        # Its sprites' three pages, held to the rows it lies in, and its untextured bar fills with them (hud_fills, a runtime keyword).
+        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-hud.txt").read_text(encoding="ascii").splitlines()]
+        self.assertEqual([fields for fields in lines if fields][1:], [["hud_page", "3D40", "tbw", "2", "rows", "8", "72"],
+                                                                     ["hud_page", "3D80", "tbw", "2", "rows", "8", "72"],
+                                                                     ["hud_page", "3DC0", "tbw", "4", "rows", "8", "72"], ["hud_fills"]])
+        gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
+        self.assertIn('std::string(flag) == "hud_fills"', gs)
+        self.assertIn("hud::holds(", gs)
 
     def test_overlay_image_is_named_as_the_translator_names_it(self):
         # galerians_overlay.py writes games/galerians/overlays/<base>_<crc>.bin; the entry tokens use that name.
@@ -252,9 +316,9 @@ class Manifest(unittest.TestCase):
         for name, option, zero in (("papers", "--hdr-paper-white=", "windows"), ("peaks", "--hdr-peak=", "off")):
             values = re.search(r"const int " + name + r"\[\] = \{([0-9, ]+)\};", self.launcher).group(1)
             accepted |= {option + (n.strip() if n.strip() != "0" else zero) for n in values.split(",")}
-        # Galerians: Ash has no widescreen patch or button icon list yet: the profile offers neither setting, though the
-        # launcher still reads both options.
-        for option in ("--aspect=4:3", "--aspect=16:9", "--hdr=off", "--hdr=on"):
+        accepted |= {"--aspect=4:3", "--aspect=16:9", "--motion-blur=on", "--motion-blur=off"}
+        accepted |= {"--button-prompts=" + word for word in words(self.launcher, "prompt_words")}
+        for option in ("--aspect=4:3", "--aspect=16:9", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off"):
             self.assertIn(f'L"{option}"', self.launcher)
         seen = set()
         for setting in self.profile["settings"]:

@@ -1,0 +1,8 @@
+# Widescreen for Galerians: Ash (USA, SLUS-20560): an instruction the translation holds in two versions, switched by the picture shape.
+# ADDRESS WORD widescreen: WORD runs while the picture is 16:9, the game's own instruction while it is 4:3.
+#
+# The camera setup at 001E00F0 loads 1.0 (lui at, 0x3F80) into $f22 and stores it as the horizontal factor of the projection
+# (0x29D700 + 0xC, read where the projection is built at 001DFEA0). In 16:9 it loads 0.75 (3/4, from 4:3 to 16:9) instead, so the
+# 3D view shows more at the sides instead of being stretched. From PCSX2's community patch SLUS-20560_B506C936.pnach,
+# "Widescreen 16:9" (THIRD_PARTY.md).
+001E0100 3C013F40 widescreen  # lui at, 0x3F40 (0.75 as a float)

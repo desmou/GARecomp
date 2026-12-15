@@ -1,0 +1,16 @@
+# A steadier, sharper picture for Galerians: Ash (USA, SLUS-20560): instructions the translation holds in another version.
+# ADDRESS WORD always: WORD takes the place of the game's instruction. ADDRESS WORD motion_blur_off: WORD runs while the player
+# has motion blur off, the game's own instruction while it is on (keys.ini motion_blur, the quick menu, the launcher).
+#
+# Steady lines, from PCSX2's SLUS-20560_B506C936.pnach "No-Interlacing" (no author named). The game draws a half-height picture
+# (224 lines) for each field of an interlaced TV, every other one half a line lower so that its lines fall between the last
+# one's. The runtime shows each field at full height, so that half line only shook the picture (or blurred it, blended): with
+# these two both fields are drawn at the same height.
+001F0D5C 30420000 always           # andi v0, v0, 0: the field (GS CSR bit 13, read at 0x1F0D54) is always the first
+001F112C 00000000 always           # nop: no half line (8, in 1/16 pixel) added to the odd field's drawing offset (XYOFFSET)
+#
+# Motion blur: in its 3D scenes (gameplay and the scenes in the game's own 3D) the game ends each frame by laying the last
+# picture over this one at 50%, which leaves a fading trail behind whatever moves. The strength, 0x40, is kept at 0x21BF04;
+# the code at 0x1000C8 reads it into the blend's fixed factor (ALPHA_1 FIX). With motion blur off the strength read is 0: the
+# draw still happens and leaves the picture as it is.
+00100148 24030000 motion_blur_off  # addiu v1, zero, 0 (the game's own: lw v1, 4(s0))

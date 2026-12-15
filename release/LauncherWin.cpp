@@ -34,7 +34,7 @@ fs::path source, data, user, root, region, previous, log_path, previous_installa
 bool portable, standalone, managed;
 HWND main_window, status, action, log_button, rebuild, choose_disc, check_update;
 HWND window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, keys_button, saves_button, rebuild_game;
-HWND vsync, fps_counter, dead_zone, hdr, hdr_paper, hdr_peak, button_prompts;
+HWND vsync, fps_counter, dead_zone, hdr, hdr_paper, hdr_peak, button_prompts, motion_blur;
 HWND change_folder, alternate_disc, automatic_updates;
 HWND display_hint, game_hint, controls_hint;
 HMENU options;
@@ -234,6 +234,7 @@ struct Settings {
     int sync = 0, counter = 0, zone = 0;                      // VSync (fast, on, off), the FPS counter (off, on, graph), the stick dead zone (%)
     int hdr = 0, paper = 0, peak = 600;                       // HDR (off, on), its paper white (nits, 0: Windows'), its highlights (nits, 0: not raised)
     int prompts = 0;                                          // the game's button icons: automatic, original, PlayStation, Xbox, Nintendo Switch
+    int blur = 1;                                             // motion blur: 1 on (the game's own), 0 off
     bool operator==(const Settings&) const = default;
 };
 const char* const look_words[] = {"crisp", "crisp_edges", "soft", "soft_edges", "sharp", "sharp_edges"};
@@ -333,6 +334,8 @@ Settings parse_settings(const std::string& text) {
     if (prompts == "game" || prompts == "ps2") s.prompts = 1;
     if (prompts == "ps" || prompts == "psx") s.prompts = 2;
     if (prompts == "nintendo" || prompts == "nintendoswitch") s.prompts = 4;
+    auto blur = line_value(text, "motionblur");
+    if (blur == "off" || blur == "0" || blur == "no") s.blur = 0;
     return s;
 }
 std::string settings_text(std::string text, const Settings& was, const Settings& now) {
@@ -349,17 +352,19 @@ std::string settings_text(std::string text, const Settings& was, const Settings&
         text = with_line(text, "hdrpaperwhite", "hdr_paper_white = " + (now.paper ? std::to_string(now.paper) : std::string("windows")));
     if (now.peak != was.peak) text = with_line(text, "hdrpeak", "hdr_peak = " + (now.peak ? std::to_string(now.peak) : std::string("off")));
     if (now.prompts != was.prompts) text = with_line(text, "buttonprompts", std::string("button_prompts = ") + prompt_words[now.prompts]);
+    if (now.blur != was.blur) text = with_line(text, "motionblur", now.blur ? "motion_blur = on" : "motion_blur = off");
     return text;
 }
 // A first start picks the resolution that fills this PC's screen, and made pictures only on a screen that refreshes
-// at one of the offered rates.
+// at one of the offered rates. Galerians: Ash draws 224 lines a picture (one half of an interlaced TV picture), so each step
+// of the resolution adds 224 lines: 5 fills a 1080p screen.
 Settings automatic_settings() {
     Settings s;
     DEVMODEW mode{};
     mode.dmSize = sizeof(mode);
     if (EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode)) {
         const int lines = static_cast<int>(std::min<DWORD>(mode.dmPelsHeight, mode.dmPelsWidth * 3 / 4));
-        s.scale = std::clamp((lines + 447) / 448, 1, 6);
+        s.scale = std::clamp((lines + 223) / 224, 1, 6);
         const int hz = static_cast<int>(mode.dmDisplayFrequency);
         for (int rate : {120, 180, 240})
             if (hz >= rate - 5 && hz <= rate + 5) s.fps = rate;
@@ -526,7 +531,7 @@ int managed_play(const std::vector<std::wstring>& args) {
             for (int n : peaks) if (word(arg, 11) == (n ? std::to_string(n) : "off")) { settings.peak = n; known = true; }
         } else if (arg.starts_with(L"--button-prompts=")) {
             for (int n = 0; n < 5; ++n) if (word(arg, 17) == prompt_words[n]) { settings.prompts = n; known = true; }
-        }
+        } else if (arg == L"--motion-blur=on" || arg == L"--motion-blur=off") { settings.blur = arg == L"--motion-blur=on"; known = true; }
         if (!known) throw std::runtime_error("Unsupported Play option. Review your RecompLauncher launch options.");
     }
     if (settings != was) save_settings(settings);
@@ -570,7 +575,6 @@ void read_settings() {
     SendMessageW(frame_rate, CB_SETCURSEL, index_of(frame_rate, s.fps), 0);
     SendMessageW(picture_look, CB_SETCURSEL, index_of(picture_look, s.look), 0);
     SendMessageW(sharp_2d, CB_SETCURSEL, index_of(sharp_2d, s.sharp), 0);
-    if (index_of(aspect_ratio, s.wide) == -1) item(aspect_ratio, s.wide, L"Widescreen (stretched)");
     SendMessageW(aspect_ratio, CB_SETCURSEL, index_of(aspect_ratio, s.wide), 0);
     SendMessageW(vsync, CB_SETCURSEL, index_of(vsync, s.sync), 0);
     SendMessageW(fps_counter, CB_SETCURSEL, index_of(fps_counter, s.counter), 0);
@@ -581,12 +585,13 @@ void read_settings() {
     SendMessageW(hdr_paper, CB_SETCURSEL, index_of(hdr_paper, s.paper), 0);
     if (index_of(hdr_peak, s.peak) == -1) item(hdr_peak, s.peak, (L"Up to " + std::to_wstring(s.peak) + L" nits").c_str());
     SendMessageW(hdr_peak, CB_SETCURSEL, index_of(hdr_peak, s.peak), 0);
-    SendMessageW(button_prompts, CB_SETCURSEL, 0, 0);  // the one choice: without buttons.txt every setting shows the game's own
+    SendMessageW(button_prompts, CB_SETCURSEL, index_of(button_prompts, s.prompts), 0);
+    SendMessageW(motion_blur, CB_SETCURSEL, index_of(motion_blur, s.blur), 0);
 }
 void store_settings() {
     Settings s{selected(resolution), selected(frame_rate), selected(picture_look), selected(sharp_2d), selected(aspect_ratio),
                selected(vsync), selected(fps_counter), selected(dead_zone), selected(hdr), selected(hdr_paper), selected(hdr_peak),
-               selected(button_prompts)};
+               selected(button_prompts), selected(motion_blur)};
     save_settings(s);
 }
 
@@ -615,14 +620,14 @@ void refresh(const wchar_t* message = nullptr) {
     EnableMenuItem(options, 107, MF_BYCOMMAND | (idle && !managed ? MF_ENABLED : MF_GRAYED));
     CheckMenuItem(options, 105, MF_BYCOMMAND | (updates::automatic() ? MF_CHECKED : MF_UNCHECKED));
     for (auto control : {window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, vsync, fps_counter, dead_zone, hdr, hdr_paper,
-                         hdr_peak, button_prompts})
+                         hdr_peak, button_prompts, motion_blur})
         EnableWindow(control, idle && !standalone);
     EnableWindow(log_button, !log_path.empty());
     EnableWindow(keys_button, idle && !standalone);
     EnableWindow(saves_button, !standalone);
     SetWindowTextW(display_hint, standalone ? L"Graphics settings unlock after disc setup."
-        : L"120 fps and above show pictures made between the game's own 60. Widescreen is not available for "
-          L"Galerians: Ash yet.");
+        : L"Widescreen shows more of each room at the sides; text, menus and the status display keep their shape, and films and "
+          L"the boot screens stay 4:3. Motion blur off keeps whatever moves sharp.");
     SetWindowTextW(game_hint, standalone ? L"Game settings unlock after disc setup." : L"");
     SetWindowTextW(controls_hint, standalone ? L"Complete disc setup to edit your keys."
                                              : L"During play, press F1 and choose Keys to see or change them.");
@@ -738,20 +743,24 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(window_mode, 0, L"Windowed");
             item(window_mode, 1, L"Fullscreen");
             resolution = view::field(Page::Display, L"Resolution", 111, 222);
-            const wchar_t* sizes[] = {L"1× (original)", L"2× (720p)", L"3× (1080p)", L"4× (1440p)", L"5× (4K)", L"6×"};
+            // the game draws 224 lines a picture: each step adds 224 (automatic_settings)
+            const wchar_t* sizes[] = {L"1× (original)", L"2× (480p)", L"3×", L"4× (720p)", L"5× (1080p)", L"6× (1440p and above)"};
             for (int scale = 1; scale <= 6; ++scale) item(resolution, scale, sizes[scale - 1]);
             frame_rate = view::field(Page::Display, L"Frame rate", 113, 267);
             item(frame_rate, 0, L"Original (60 fps)");
             for (int rate : {120, 180, 240})
                 item(frame_rate, rate, (std::to_wstring(rate) + L" fps").c_str());
             aspect_ratio = view::field(Page::Display, L"Aspect ratio", 118, 312);
-            // Galerians: Ash has no widescreen patch yet: 16:9 would only stretch the picture (see read_settings).
             item(aspect_ratio, 0, L"Original (4:3)");
+            item(aspect_ratio, 1, L"Widescreen (16:9)");
             vsync = view::field(Page::Display, L"VSync", 119, 357);
             item(vsync, 0, L"Fast (no tearing, no waiting)");
             item(vsync, 1, L"On (waits for the screen)");
             item(vsync, 2, L"Off (tearing allowed)");
-            display_hint = view::label(Page::Display, L"", 376, 405, 548, 80);
+            motion_blur = view::field(Page::Display, L"Motion blur", 128, 402);
+            item(motion_blur, 1, L"On (the game's own)");
+            item(motion_blur, 0, L"Off (sharp motion)");
+            display_hint = view::label(Page::Display, L"", 376, 450, 548, 56);
 
             picture_look = view::field(Page::Picture, L"Picture look", 112, 177);
             item(picture_look, 5, L"Sharp + smooth edges");
@@ -795,8 +804,11 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             for (int z : zones)
                 if (z) item(dead_zone, z, (std::to_wstring(z) + L"%").c_str());
             button_prompts = view::field(Page::Controls, L"Button prompts", 127, 222);
-            // Other prompts need a list of the game's button icons (buttons.txt), which Galerians: Ash does not have yet.
+            item(button_prompts, 0, L"Automatic (as your controller)");
             item(button_prompts, 1, L"The game's own");
+            item(button_prompts, 2, L"PlayStation");
+            item(button_prompts, 3, L"Xbox");
+            item(button_prompts, 4, L"Nintendo Switch");
             view::label(Page::Controls,
                         L"A controller works as soon as it is plugged in. The keys and mouse buttons for each "
                         L"button of the game's controller are lines in keys.ini.",
@@ -943,7 +955,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                         throw std::runtime_error("Windows could not save the setting to the game folder.");
                 }
                 if (LOWORD(wp) == 111 || LOWORD(wp) == 112 || LOWORD(wp) == 113 || LOWORD(wp) == 117 || LOWORD(wp) == 118 ||
-                    (LOWORD(wp) >= 119 && LOWORD(wp) <= 121) || (LOWORD(wp) >= 124 && LOWORD(wp) <= 127)) store_settings();
+                    (LOWORD(wp) >= 119 && LOWORD(wp) <= 121) || (LOWORD(wp) >= 124 && LOWORD(wp) <= 128)) store_settings();
             }
             return 0;
         case WM_APP + 1:

@@ -1,0 +1,16 @@
+# The button icons of Galerians: Ash (USA, SLUS-20560), for the button prompts setting (keys.ini button_prompts, quick menu F1).
+# Copied to the game folder as buttons.txt. A line is   icon <hash> <button>   : the hash of the icon's texel indices
+# (PS2_ICON_SURVEY writes them, with a picture of each), then the button it shows: cross, circle, square, triangle,
+# l1, r1, l2, r2, l3, r3, start, select, dpad. <upper>/<lower> names two buttons drawn one above the other as one piece.
+# The icons are those of the Option screen's controls (texture page 1EA0). Its left-handed layout (key config E) shows the
+# directions of the directional buttons as arrows, which read the same on any controller and are left as they are.
+
+# the face buttons (24 x 23)
+icon edaf3420ff8c1692 triangle
+icon 75549e4ec18951b3 square
+icon 3e00a54031681dc1 circle
+icon c00c39ea72dbcfbb cross
+# the shoulder buttons and SELECT and START, each pair one piece (32 x 47)
+icon 037f1167ff458758 l2/l1
+icon fa85bd34903f23f1 r2/r1
+icon 308657e16d6f4ced select/start

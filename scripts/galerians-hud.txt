@@ -1,0 +1,12 @@
+# Widescreen settings for Galerians: Ash (USA, SLUS-20560), copied to games/galerians/hud.txt (runtime/src/gs/gs.cpp, wide2d).
+# The boot screens are full-screen pictures with a light streak of 12 to 14 shapes in perspective drawn over them: with fewer
+# than 50 such shapes a frame is a 2D screen, shown 4:3 as a film is. The title and mode select draw 90 and more, the rooms thousands.
+min_3d 50
+# The status display of play (level, the gauge, the HP, AP and Nalcon bars, top right) goes to the right edge of a 16:9 screen. Its
+# pieces are sprites from three texture pages, in rows 15 to 68 of the 224-line picture; the Serum menu, the films' subtitles and
+# the messages draw elsewhere or from other pages and stay in the middle.
+hud_page 3D40 tbw 2 rows 8 72
+hud_page 3D80 tbw 2 rows 8 72
+hud_page 3DC0 tbw 4 rows 8 72
+# The bars are filled with gradient strips that have no texture, inside the textured frames: they go to the edge with them.
+hud_fills

@@ -8,7 +8,7 @@ Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launc
 
 - The game is translated to native code and drawn through Direct3D 12 at 1 to 6 times the console's resolution, up to 4K and beyond.
 - The code the game loads from `DATA/OVER0.BD2` after it starts is translated too, from your own disc.
-- **Widescreen** shows more of each room at the sides; text and menus keep their shape, the status display moves to the right edge, and films and the boot screens stay 4:3.
+- **Widescreen** shows more of each room at the sides, and **Ultrawide** fills the window up to 32:9; text and menus keep their shape, the status display moves to the right edge, and films and the boot screens stay 4:3.
 - A steady picture: the half-line shift between pictures is gone, and 2× and above show all 448 lines of the console's picture.
 - **Motion blur** can be turned off for sharp motion in the 3D scenes; on, as on the console, by default.
 - **Button prompts** shows the Option screen's buttons as PlayStation, Xbox or Nintendo Switch buttons, following your controller.
@@ -26,4 +26,4 @@ Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launc
 
 ### Known limitations
 
-Tested so far in automated, muted runs: the opening, the title, a new game and the first room. Sound, a complete playthrough, hands-on controller testing, AMD and Intel graphics cards and Windows 10 remain open. Widescreen has been checked in the first rooms only, and button prompts on the Option screen. [Player guide](https://github.com/desmou/GARecomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/GARecomp/blob/v0.1.0/THIRD_PARTY.md)
+Tested so far in automated, muted runs: the opening, the title, a new game and the first room. Sound, a complete playthrough, hands-on controller testing, AMD and Intel graphics cards and Windows 10 remain open. Widescreen and ultrawide have been checked in the first rooms only, and button prompts on the Option screen. [Player guide](https://github.com/desmou/GARecomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/GARecomp/blob/v0.1.0/THIRD_PARTY.md)

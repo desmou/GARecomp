@@ -170,9 +170,23 @@ class EmbeddedSource(unittest.TestCase):
             self.assertRegex(line, r"^([0-9a-f]{6}|002E7000_E61845B4:[0-9a-f]+)$")
 
     def test_widescreen_toggle_is_the_projection_factor(self):
-        # The address and the 16:9 instruction only: the game's own code at it comes from the player's disc.
+        # The addresses and the game's own instructions there (mtc1 at, $f22: the projection factor; mtc1 at, $f1: the screen width the
+        # game culls by): the factor they are scaled by comes from the runtime.
         lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-widescreen.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields], [["001E0100", "3C013F40", "widescreen"]])
+        self.assertEqual([fields for fields in lines if fields], [["001E0104", "4481B000", "widescreen_scale"], ["001E0180", "44810800", "widescreen_widen"]])
+        # the translator scales an mtc1 or lwc1 by the picture shape (or divides by it), and the runtime gives the factor out and shows
+        # that shape
+        translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
+        for condition in ('condition == "widescreen_scale"', 'condition == "widescreen_widen"'):
+            self.assertIn(condition, translator)
+        self.assertIn('"widescreen_scale" : "widescreen_widen"', (ROOT / package.VENDORED / "recomp/codegen.cpp").read_text(encoding="utf-8"))
+        system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
+        for name in ("std::uint32_t widescreen_scale(std::uint32_t bits)", "std::uint32_t widescreen_widen(std::uint32_t bits)",
+                     "constexpr float kWidest = 32.0f / 9.0f;"):
+            self.assertIn(name, system)
+        abi = (ROOT / package.VENDORED / "runtime/include/ps2/ee_live_abi.hpp").read_text(encoding="utf-8")
+        for name in ("X(std::uint32_t, widescreen_scale", "X(std::uint32_t, widescreen_widen"):
+            self.assertIn(name, abi)
         self.assertIn('--toggles "$here/galerians-widescreen.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
 
     def test_picture_instructions(self):
@@ -316,9 +330,9 @@ class Manifest(unittest.TestCase):
         for name, option, zero in (("papers", "--hdr-paper-white=", "windows"), ("peaks", "--hdr-peak=", "off")):
             values = re.search(r"const int " + name + r"\[\] = \{([0-9, ]+)\};", self.launcher).group(1)
             accepted |= {option + (n.strip() if n.strip() != "0" else zero) for n in values.split(",")}
-        accepted |= {"--aspect=4:3", "--aspect=16:9", "--motion-blur=on", "--motion-blur=off"}
+        accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--motion-blur=on", "--motion-blur=off"}
         accepted |= {"--button-prompts=" + word for word in words(self.launcher, "prompt_words")}
-        for option in ("--aspect=4:3", "--aspect=16:9", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off"):
+        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off"):
             self.assertIn(f'L"{option}"', self.launcher)
         seen = set()
         for setting in self.profile["settings"]:

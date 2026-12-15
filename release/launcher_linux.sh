@@ -37,7 +37,7 @@ $app for Linux
 
   $(basename "$0") setup <disc.iso> [--portable] [--no-shortcut]
                        check your Galerians: Ash (USA) disc image ($serial) and build the game from it
-  $(basename "$0") [play] [--fullscreen] [--scale=1-6] [--fps=off|120|180|240] [--aspect=4:3|16:9] [...]
+  $(basename "$0") [play] [--fullscreen] [--scale=1-6] [--fps=off|120|180|240] [--aspect=4:3|16:9|ultrawide] [...]
                        start the game (the default); a setting given here is kept in keys.ini
   $(basename "$0") rebuild     build the game again from the disc image the installation kept
   $(basename "$0") verify      run the game's first 600 pictures without a window, as setup does at the end
@@ -176,7 +176,7 @@ setting() {
   case "$name" in
     --scale) [[ "$value" =~ ^[1-6]$ ]] && set_key scale "$value" ;;
     --fps) case "$value" in off|60) set_key fps off ;; 120|180|240) set_key fps "$value" ;; *) return 1 ;; esac ;;
-    --aspect) case "$value" in 4:3) set_key widescreen off ;; 16:9) set_key widescreen on ;; *) return 1 ;; esac ;;
+    --aspect) case "$value" in 4:3) set_key widescreen off ;; 16:9) set_key widescreen on ;; ultrawide) set_key widescreen ultrawide ;; *) return 1 ;; esac ;;
     --look) set_key look "$value" ;;
     --sharp-2d) set_key sharp_2d "$value" ;;
     --vsync) set_key vsync "$value" ;;

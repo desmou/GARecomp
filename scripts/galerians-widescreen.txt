@@ -1,8 +1,18 @@
-# Widescreen for Galerians: Ash (USA, SLUS-20560): an instruction the translation holds in two versions, switched by the picture shape.
-# ADDRESS WORD widescreen: WORD runs while the picture is 16:9, the game's own instruction while it is 4:3.
+# Widescreen for Galerians: Ash (USA, SLUS-20560): two instructions the translation scales by the picture shape.
+# ADDRESS WORD widescreen_scale: WORD is the game's own mtc1 or lwc1 there; while the picture is wider than 4:3 the float it loads is
+# multiplied by 4:3 over the shape: 3/4 in 16:9, down to 3/8 in 32:9 (ultrawide fills the window's shape). ADDRESS WORD
+# widescreen_widen divides by the same factor.
 #
-# The camera setup at 001E00F0 loads 1.0 (lui at, 0x3F80) into $f22 and stores it as the horizontal factor of the projection
-# (0x29D700 + 0xC, read where the projection is built at 001DFEA0). In 16:9 it loads 0.75 (3/4, from 4:3 to 16:9) instead, so the
-# 3D view shows more at the sides instead of being stretched. From PCSX2's community patch SLUS-20560_B506C936.pnach,
-# "Widescreen 16:9" (THIRD_PARTY.md).
-001E0100 3C013F40 widescreen  # lui at, 0x3F40 (0.75 as a float)
+# The camera setup at 001E00F0 loads 1.0 (lui at, 0x3F80) and moves it into $f22, the horizontal factor of the projection it builds
+# (it also stores it at 0x29D700 + 0xC, and in the w of two points at 0x29D6D0 and 0x29D6E0, which scaling leaves where they are).
+# Narrowed, the 3D view shows more at the sides instead of being stretched. The game runs this setup when its camera changes (a cut,
+# another room, every frame of a moving cutscene camera): a new shape reaches the 3D then, and the runtime shows the shape the 3D was
+# last set up for. In 16:9 this is PCSX2's community patch SLUS-20560_B506C936.pnach, "Widescreen 16:9" (lui at, 0x3F40: 0.75), as a
+# factor (THIRD_PARTY.md).
+001E0104 4481B000 widescreen_scale  # mtc1 at, $f22
+#
+# The same setup stores the screen width, 640.0 (lui at, 0x4420), at 0x29D700 + 0x34. 001DFEA0 builds the matrix the game culls by
+# (0x29D310, focal / width) and the screen's (0x29D390, factor * width) from it: the game drops what lies beyond twice the 4:3
+# width, which a picture wider than about 2.67:1 shows as black bands at the sides. Widened by the factor, the culling follows the
+# picture and the two matrices together place everything where they did.
+001E0180 44810800 widescreen_widen  # mtc1 at, $f1

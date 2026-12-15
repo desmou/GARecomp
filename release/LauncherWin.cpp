@@ -230,7 +230,7 @@ void write_setting(const fs::path& path, const std::string& text) {
 // keys.ini is the game's own settings file: the quick menu (F1) writes the same lines. The launcher changes single
 // lines and leaves the rest, comments included, as it is.
 struct Settings {
-    int scale = 1, fps = 0, look = 5, sharp = 1, wide = 0;  // wide: the picture shape, 1 for 16:9
+    int scale = 1, fps = 0, look = 5, sharp = 1, wide = 0;  // wide: the picture shape, 0 4:3, 1 16:9, 2 ultrawide (the window's shape)
     int sync = 0, counter = 0, zone = 0;                      // VSync (fast, on, off), the FPS counter (off, on, graph), the stick dead zone (%)
     int hdr = 0, paper = 0, peak = 600;                       // HDR (off, on), its paper white (nits, 0: Windows'), its highlights (nits, 0: not raised)
     int prompts = 0;                                          // the game's button icons: automatic, original, PlayStation, Xbox, Nintendo Switch
@@ -311,6 +311,7 @@ Settings parse_settings(const std::string& text) {
     for (int i = 0; i < 3; ++i) if (sharp == sharp_words[i] || sharp == std::to_string(i)) s.sharp = i;
     auto wide = line_value(text, "widescreen");
     if (wide == "on" || wide == "1" || wide == "yes" || wide == "169") s.wide = 1;
+    if (wide == "ultrawide" || wide == "2" || wide == "fill") s.wide = 2;
     auto sync = line_value(text, "vsync"), counter = line_value(text, "showfps"), zone = line_value(text, "stickdeadzone");
     for (int i = 0; i < 3; ++i) if (sync == sync_words[i]) s.sync = i;
     if (sync == "1" || sync == "yes") s.sync = 1;
@@ -343,7 +344,8 @@ std::string settings_text(std::string text, const Settings& was, const Settings&
     if (now.fps != was.fps) text = with_line(text, "fps", "fps = " + (now.fps ? std::to_string(now.fps) : std::string("off")));
     if (now.look != was.look) text = with_line(text, "look", std::string("look = ") + look_words[now.look]);
     if (now.sharp != was.sharp) text = with_line(text, "sharp2d", std::string("sharp_2d = ") + sharp_words[now.sharp]);
-    if (now.wide != was.wide) text = with_line(text, "widescreen", now.wide ? "widescreen = on" : "widescreen = off");
+    if (now.wide != was.wide)
+        text = with_line(text, "widescreen", now.wide == 2 ? "widescreen = ultrawide" : now.wide ? "widescreen = on" : "widescreen = off");
     if (now.sync != was.sync) text = with_line(text, "vsync", std::string("vsync = ") + sync_words[now.sync]);
     if (now.counter != was.counter) text = with_line(text, "showfps", std::string("show_fps = ") + counter_words[now.counter]);
     if (now.zone != was.zone) text = with_line(text, "stickdeadzone", "stick_deadzone = " + std::to_string(now.zone));
@@ -517,7 +519,10 @@ int managed_play(const std::vector<std::wstring>& args) {
             for (int n = 0; n < 6; ++n) if (word(arg, 7) == look_words[n]) { settings.look = n; known = true; }
         } else if (arg.starts_with(L"--sharp-2d=")) {
             for (int n = 0; n < 3; ++n) if (word(arg, 11) == sharp_words[n]) { settings.sharp = n; known = true; }
-        } else if (arg == L"--aspect=4:3" || arg == L"--aspect=16:9") { settings.wide = arg == L"--aspect=16:9"; known = true; }
+        } else if (arg == L"--aspect=4:3" || arg == L"--aspect=16:9" || arg == L"--aspect=ultrawide") {
+            settings.wide = arg == L"--aspect=ultrawide" ? 2 : arg == L"--aspect=16:9" ? 1 : 0;
+            known = true;
+        }
         else if (arg.starts_with(L"--vsync=")) {
             for (int n = 0; n < 3; ++n) if (word(arg, 8) == sync_words[n]) { settings.sync = n; known = true; }
         } else if (arg.starts_with(L"--fps-counter=")) {
@@ -626,8 +631,8 @@ void refresh(const wchar_t* message = nullptr) {
     EnableWindow(keys_button, idle && !standalone);
     EnableWindow(saves_button, !standalone);
     SetWindowTextW(display_hint, standalone ? L"Graphics settings unlock after disc setup."
-        : L"Widescreen shows more of each room at the sides; text, menus and the status display keep their shape, and films and "
-          L"the boot screens stay 4:3. Motion blur off keeps whatever moves sharp.");
+        : L"Widescreen shows more of each room at the sides, and Ultrawide fills the window up to 32:9; text, menus and the status "
+          L"display keep their shape, and films and the boot screens stay 4:3. Motion blur off keeps whatever moves sharp.");
     SetWindowTextW(game_hint, standalone ? L"Game settings unlock after disc setup." : L"");
     SetWindowTextW(controls_hint, standalone ? L"Complete disc setup to edit your keys."
                                              : L"During play, press F1 and choose Keys to see or change them.");
@@ -753,6 +758,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             aspect_ratio = view::field(Page::Display, L"Aspect ratio", 118, 312);
             item(aspect_ratio, 0, L"Original (4:3)");
             item(aspect_ratio, 1, L"Widescreen (16:9)");
+            item(aspect_ratio, 2, L"Ultrawide (fills the window)");
             vsync = view::field(Page::Display, L"VSync", 119, 357);
             item(vsync, 0, L"Fast (no tearing, no waiting)");
             item(vsync, 1, L"On (waits for the screen)");

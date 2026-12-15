@@ -12,7 +12,8 @@ Play the USA PlayStation 2 edition of *Galerians: Ash* on Windows x64. The launc
 - A steady picture: the half-line shift between pictures is gone, and 2× and above show all 448 lines of the console's picture.
 - **Motion blur** can be turned off for sharp motion in the 3D scenes; on, as on the console, by default.
 - **Button prompts** shows the Option screen's buttons as PlayStation, Xbox or Nintendo Switch buttons, following your controller.
-- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 frames per second. The game runs at its original speed.
+- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 frames per second, in the rooms and the game's 3D scenes. The game runs at its original speed.
+- **Free camera**: the right stick turns the camera around what it looks at and raises or lowers it; R3 with the stick zooms, and R3 alone puts the game's camera back.
 - Six picture looks, HDR, quick saves on **F5** and **F8**, and a quick menu on **F1** for the settings and keys.
 - Keyboard, mouse and controller input, with every binding in `keys.ini`.
 - The launcher updates itself: it checks once a day, and accepts only releases signed with the project's key.

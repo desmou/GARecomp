@@ -97,7 +97,7 @@ Choose the settings in the launcher's **Graphics** page, or press **F1** during 
 - **Aspect ratio** Widescreen (16:9) shows more of each room at the sides instead of stretching the picture. Ultrawide fills the window or screen, up to 32:9; a new shape reaches the rooms at the next change of camera. Text and menus keep their shape in the middle of the screen, the status display (level, HP, AP and Nalcon) moves to the right edge, and films and the boot screens stay 4:3. **F1** switches it during play.
 - **Resolution** draws the game at 1 to 6 times the console's own resolution. The game draws 224 lines a picture, half of an interlaced TV picture, so 2× has all 448 lines the console shows, 4× suits a 720p screen, 5× a 1080p screen and 6× a 1440p screen or larger. The launcher picks the one that fits your screen when it first sets up the game.
 - **Motion blur** On, as on the console, the game blends each picture of its 3D scenes with the one before, which leaves a faint trail behind whatever moves. Off keeps motion sharp. **F1** switches it during play.
-- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off.
+- **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off. Pictures are made where the 3D moves: in the rooms, the game's own 3D scenes and while you turn the camera. Films, menus and still screens have nothing to move between, so the FPS counter shows 60 there.
 - **Picture look** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** steps through the looks during play.
 - **Text and menus** sets how sharply the 2D parts are drawn above 1×.
 - **VSync**, **FPS counter**, **HDR** and **Window mode** work as in the other recomps of this family; **F11** or **Alt+Enter** switches fullscreen during play.
@@ -125,6 +125,16 @@ The keyboard and mouse stand for the pad's buttons as follows.
 | L2 / R2 | Q / R |
 | Start | Esc |
 | Select | Tab, Backspace |
+
+### Free camera
+
+The game itself does not use the right stick, so it turns the camera:
+
+- **Right stick** left and right turns the camera around what it looks at; up and down lowers or raises it (up looks up).
+- **R3** (click the right stick) held with the stick up or down brings the camera nearer or takes it farther.
+- **R3** pressed and let go on its own puts the game's own camera back.
+
+The turn is kept when the game cuts to another camera, until you put it back. It works in the rooms and in the scenes drawn in the game's 3D; films and menus are unchanged. On the keyboard, I, J, K and L are the right stick and C is R3. The rooms were made to be seen from the game's angles, so a turned camera can look through walls or past the edge of a room.
 
 Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** picture look, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu. The game shows its own PlayStation button icons.
 

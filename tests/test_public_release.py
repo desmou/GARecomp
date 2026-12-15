@@ -155,7 +155,7 @@ class EmbeddedSource(unittest.TestCase):
             self.assertIn("Notices/" + name, self.payload)
         for name in ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/galerians-entries.txt",
                      "scripts/check_disc.py", "scripts/galerians_overlay.py", "scripts/galerians-widescreen.txt",
-                     "scripts/galerians-picture.txt", "scripts/galerians-hud.txt", "scripts/galerians-buttons.txt", "scripts/keys.ini",
+                     "scripts/galerians-picture.txt", "scripts/galerians-camera.txt", "scripts/galerians-hud.txt", "scripts/galerians-buttons.txt", "scripts/keys.ini",
                      "ps2-native-recomp/scripts/port.sh", "ps2-native-recomp/scripts/setup.sh",
                      "ps2-native-recomp/scripts/portable.ps1", "ps2-native-recomp/CMakeLists.txt",
                      "ps2-native-recomp/LICENSE", "LICENSE", "README.md", "THIRD_PARTY.md",
@@ -188,6 +188,22 @@ class EmbeddedSource(unittest.TestCase):
         for name in ("X(std::uint32_t, widescreen_scale", "X(std::uint32_t, widescreen_widen"):
             self.assertIn(name, abi)
         self.assertIn('--toggles "$here/galerians-widescreen.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+
+    def test_free_camera_hooks_the_view_build(self):
+        # The right stick moves the eye (s2) around the target (s3) just before 0x1E4390 calls 0x1E0228, and the eye is put back after
+        # the copies to 0x29F240 (the game's own instructions there are kept).
+        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/galerians-camera.txt").read_text(encoding="ascii").splitlines()]
+        self.assertEqual([fields for fields in lines if fields], [["001E43B8", "C62C0054", "look_at", "s2", "s3"], ["001E43F0", "C6200054", "look_at_end"]])
+        self.assertIn('--toggles "$here/galerians-camera.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+        translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
+        for condition in ('condition == "look_at"', 'condition == "look_at_end"'):
+            self.assertIn(condition, translator)
+        system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
+        for name in ("void look_at(std::uint32_t eye, std::uint32_t target)", "void look_at_end()"):
+            self.assertIn(name, system)
+        abi = (ROOT / package.VENDORED / "runtime/include/ps2/ee_live_abi.hpp").read_text(encoding="utf-8")
+        for name in ("X(void, look_at,", "X(void, look_at_end,"):
+            self.assertIn(name, abi)
 
     def test_picture_instructions(self):
         # Both fields drawn at one height (always), and the motion blur strength read as 0 while the player has it off.

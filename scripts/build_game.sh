@@ -60,8 +60,8 @@ bash scripts/setup.sh --native-only
 # the menus and of gameplay are recorded and compiled into the build. Start is not pressed in gameplay: it opens the Serum menu.
 # In 16:9 the camera's horizontal projection is scaled by 3/4, so the 3D shows more at the sides (galerians-widescreen.txt). Both
 # halves of the interlaced picture are drawn at the same height, and the game's motion blur follows the player's setting
-# (galerians-picture.txt).
-options=(--native-only --toggles "$here/galerians-widescreen.txt" --toggles "$here/galerians-picture.txt")
+# (galerians-picture.txt). The right stick turns the camera around what it looks at (galerians-camera.txt).
+options=(--native-only --toggles "$here/galerians-widescreen.txt" --toggles "$here/galerians-picture.txt" --toggles "$here/galerians-camera.txt")
 frames=10000
 if [ "$explore" = 1 ]; then
   rm -rf "$game/shots"

@@ -12,8 +12,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "release"))
+sys.path.insert(0, str(ROOT / "tests"))
 import package
 from check_history import check_history
+import shared_launcher_files as shared
 
 WORKER = ROOT / "scripts/prepare_windows.ps1"
 
@@ -232,9 +234,9 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn('"freecamera", std::string("free_camera = ")', keymap)
         for name in ("host/quickmenu.cpp", "host/window.cpp"):
             self.assertIn("case Command::free_camera:", (ROOT / package.VENDORED / name).read_text(encoding="utf-8"))
-        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
-        self.assertIn('"freecamera", now.camera ? "free_camera = on" : "free_camera = off"', launcher)
-        self.assertIn('free_camera = view::field(Page::Controls, L"Free camera (experimental)"', launcher)
+        # The launcher has it as one of the game's own settings (release/game.json), on the Controls page.
+        self.assertIn('Option{"freecamera", "free_camera", L"--free-camera", L"Free camera (experimental)", '
+                      'launcher_view::Page::Controls, 0,', shared.header())
         # It is experimental, and says so wherever it can be switched and in the player's guide and release notes.
         quickmenu = (ROOT / package.VENDORED / "host/quickmenu.cpp").read_text(encoding="utf-8")
         self.assertIn('"Free camera (experimental):  < "', quickmenu)
@@ -247,8 +249,8 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn("std::atomic<bool> free_camera{false};", options)
         window = (ROOT / package.VENDORED / "host/window.cpp").read_text(encoding="utf-8")
         self.assertIn("!ps2::g_options.free_camera_off && g_keys.free_camera == 1) ps2::g_options.free_camera = true;", window)
-        self.assertIn("int camera = 0;", launcher)
-        self.assertIn('if (camera == "on" || camera == "1" || camera == "yes") s.camera = 1;', launcher)
+        (camera,) = [o for o in package.GAME["options"] if o["name"] == "free_camera"]
+        self.assertEqual((camera["page"], camera["default"]), ("Controls", "off"))
 
     def test_replays_give_the_free_camera_the_recorded_stick(self):
         # A recording holds the pad only where it changed. The game keeps what it was last given, and the free camera reads the frame's
@@ -258,14 +260,15 @@ class EmbeddedSource(unittest.TestCase):
 
     def test_controls_page_starts_below_the_device_cards(self):
         # The Controls page draws a keyboard card and a controller card at the top; its fields start below them.
-        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        launcher = shared.windows()
         self.assertIn("constexpr int controls_top = view::device_cards_bottom + 16;", launcher)
         placed = [s for s in launcher.split(";") if "view::" in s and "(Page::Controls," in s]
-        self.assertEqual(len(placed), 6)
+        self.assertEqual(len(placed), 5)
         for statement in placed:
             self.assertIn("controls_top", statement)
-        view = (ROOT / "release/LauncherView.cpp").read_text(encoding="utf-8")
-        self.assertIn("270, device_cards_bottom - 132);", view)
+        # the game's own settings on the page (the free camera) go below the launcher's, from controls_top + 90
+        self.assertIn("own_settings(Page::Controls, controls_top + 90)", launcher)
+        self.assertIn("270, device_cards_bottom - 132);", shared.view())
 
     def test_picture_instructions(self):
         # Both fields drawn at one height (always), and the motion blur strength read as 0 while the player has it off.
@@ -278,8 +281,10 @@ class EmbeddedSource(unittest.TestCase):
             self.assertIn(condition, translator)
         keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
         self.assertIn('name == "motionblur"', keymap)
-        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
-        self.assertIn('"motionblur", now.blur ? "motion_blur = on" : "motion_blur = off"', launcher)
+        (blur,) = [o for o in package.GAME["options"] if o["name"] == "motion_blur"]
+        self.assertEqual((blur["page"], blur["default"]), ("Display", "on"))
+        self.assertIn('Option{"motionblur", "motion_blur", L"--motion-blur", L"Motion blur", launcher_view::Page::Display, 1,',
+                      shared.header())
 
     def test_large_texture_coordinates_are_numbers(self):
         # The game's last draw of a 3D frame and its film subtitles use S, T and Q with an exponent of 255 (no NaN on the GS).
@@ -408,17 +413,23 @@ class EmbeddedSource(unittest.TestCase):
         package.check_profile(json.loads(self.source["recomplauncher.json"]), self.revision)
 
     def test_every_vendored_file_is_build_source(self):
-        vendored = [name for name in self.source if name.startswith("src/")]
+        # src/ps2-native-recomp.txt records which tagged version of the fork the folder is (scripts/update_runtime.py), and
+        # src/recomp-launcher.txt which version of the shared launcher (scripts/update_launcher.py).
+        records = (package.VENDORED + ".txt", package.LAUNCHER_VENDOR + ".txt")
+        vendored = [name for name in self.source if name.startswith("src/") and name not in records]
         self.assertGreater(len(vendored), 250)
         for name in vendored:
-            self.assertTrue(name.startswith(package.VENDORED + "/") and package.allowed(name[len(package.VENDORED) + 1:]), name)
+            if name.startswith(package.LAUNCHER_VENDOR + "/"):
+                self.assertTrue(package.launcher_allowed(name[len(package.LAUNCHER_VENDOR) + 1:]), name)
+            else:
+                self.assertTrue(name.startswith(package.VENDORED + "/") and package.allowed(name[len(package.VENDORED) + 1:]), name)
 
 
 class Manifest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.profile = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))
-        cls.launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        cls.launcher = shared.windows()
         cls.worker = WORKER.read_text(encoding="utf-8")
 
     def test_disc_matches_the_worker(self):
@@ -441,10 +452,11 @@ class Manifest(unittest.TestCase):
             self.assertRegex(path, r"^\{data\}/Installations/[0-9a-f]{16}/SLUS-20560/")
         # One list serves both systems, so it names only what both launchers' ready() look for.
         self.assertEqual([path.split("/SLUS-20560/")[1] for path in prepare["done"]], ["ready", "games/galerians/disc.iso"])
-        linux = (ROOT / "release/launcher_linux.sh").read_text(encoding="utf-8")
+        linux = shared.linux()
         for name in ("ready", "games/galerians/disc.iso"):
             self.assertIn(name, re.search(r"^ready\(\) \{.*\}$", linux, re.M)[0])
-        self.assertIn('L"games/galerians/disc.iso"', self.launcher)
+        self.assertIn('#define GAME_GAME_DIR_W L"games/galerians"', self.launcher)
+        self.assertIn('disc_image = GAME_GAME_DIR_W L"/disc.iso";', self.launcher)
         self.assertIn('region / L"ready"', self.launcher)
         # The Linux launcher answers RecompLauncher's commands, with the data folder RecompLauncher gives it.
         for text in ("--prepare-content) managed_prepare", "--play) play", "RECOMPLAUNCHER_DATA", "--game=*)"):
@@ -455,7 +467,8 @@ class Manifest(unittest.TestCase):
                                                    "saves": [{"path": "{data}/Memory Cards"}],
                                                    "logs": [{"path": "{data}/logs"}]})
         self.assertEqual(self.profile["saves"], ["{data}/Memory Cards/galerians.ps2", "{data}/keys.ini"])
-        for text in ('L"Memory Cards/galerians.ps2"', 'L"keys.ini"', 'data / L"logs"', 'data / L"Installations"'):
+        for text in ('(user / L"Memory Cards/" GAME_MEMORY_CARD_W)', '#define GAME_MEMORY_CARD_W L"galerians.ps2"', 'L"keys.ini"',
+                     'data / L"logs"', 'data / L"Installations"'):
             self.assertIn(text, self.launcher)
 
     def test_every_setting_is_an_option_the_launcher_reads(self):
@@ -471,12 +484,16 @@ class Manifest(unittest.TestCase):
         for name, option, zero in (("papers", "--hdr-paper-white=", "windows"), ("peaks", "--hdr-peak=", "off")):
             values = re.search(r"const int " + name + r"\[\] = \{([0-9, ]+)\};", self.launcher).group(1)
             accepted |= {option + (n.strip() if n.strip() != "0" else zero) for n in values.split(",")}
-        accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--motion-blur=on", "--motion-blur=off"}
-        accepted |= {"--free-camera=on", "--free-camera=off"}
+        accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide"}
         accepted |= {"--button-prompts=" + word for word in words(self.launcher, "prompt_words")}
-        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off",
-                       "--free-camera=on", "--free-camera=off"):
+        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on"):
             self.assertIn(f'L"{option}"', self.launcher)
+        # the game's own settings: --name=on and --name=off (game.h's options)
+        self.assertIn('arg == std::wstring(game::options[n].flag) + L"=on"', self.launcher)
+        for option in package.GAME["options"]:
+            flag = "--" + option["name"].replace("_", "-")
+            accepted |= {flag + "=on", flag + "=off"}
+            self.assertIn(f'L"{flag}"', self.launcher)
         seen = set()
         for setting in self.profile["settings"]:
             self.assertEqual(setting["in"], "args")
@@ -508,12 +525,13 @@ class Manifest(unittest.TestCase):
 
 class LauncherSources(unittest.TestCase):
     def test_names(self):
-        files = [ROOT / "release" / name for name in package.LAUNCHER + ("install_windows.ps1",)] + [WORKER]
-        for path in files:
-            source = path.read_text(encoding="utf-8")
+        files = {name: shared.source("windows/" + name) for name in package.LAUNCHER}
+        files.update({"game.h": shared.header(), "the installer": shared.installer(), "the Linux launcher": shared.linux(),
+                      WORKER.name: WORKER.read_text(encoding="utf-8")})
+        for name, source in files.items():
             for other in ("Command Mission", "MMXCM", "mmxcm", "GXRP08", "CommandMission", "dolphin", "Dolphin"):
-                self.assertNotIn(other, source, f"{path.name}: {other}")
-        installer = (ROOT / "release/install_windows.ps1").read_text(encoding="utf-8")
+                self.assertNotIn(other, source, f"{name}: {other}")
+        installer = shared.installer()
         self.assertIn(r"Source\scripts\prepare_windows.ps1", installer)
         self.assertIn("scripts/prepare_windows.ps1", package.SCRIPTS)
 

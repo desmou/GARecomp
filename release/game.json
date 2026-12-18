@@ -1,0 +1,167 @@
+{
+  "app": "Galerians Ash Recomp",
+  "title": "Galerians: Ash",
+  "disc": "Galerians: Ash (USA)",
+  "region": "USA",
+  "serial": "SLUS-20560",
+  "system": "PlayStation 2",
+  "repository": "desmou/GARecomp",
+  "files": "Galerians-Ash-Recomp",
+  "id": "galerians-ash-recomp",
+  "env": "GALERIANS",
+  "short": "galerians",
+  "names": "GaleriansAshRecomp",
+  "game_dir": "games/galerians",
+  "build_dir": "build/native-galerians",
+  "memory_card": "galerians.ps2",
+  "scripts": ["scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/check_disc.py", "scripts/galerians_overlay.py", "scripts/galerians_vectors.py", "scripts/galerians-vu-layouts.txt", "scripts/galerians-entries.txt", "scripts/galerians-widescreen.txt", "scripts/galerians-picture.txt", "scripts/galerians-camera.txt", "scripts/galerians-hud.txt", "scripts/galerians-buttons.txt", "scripts/keys.ini"],
+  "linux_scripts": ["scripts/prepare_linux.sh"],
+  "picture": {
+    "lines": 224,
+    "ultrawide": true,
+    "sizes": ["1× (original)", "2× (480p)", "3×", "4× (720p)", "5× (1080p)", "6× (1440p and above)"]
+  },
+  "display_hint": "Widescreen and Ultrawide (up to 32:9) show more of each room; text, menus and the status display keep their shape. Motion blur off keeps motion sharp.",
+  "disc_formats": ["iso"],
+  "build_time": "a few minutes",
+  "options": [
+    {
+      "name": "motion_blur",
+      "label": "Motion blur",
+      "page": "Display",
+      "default": "on",
+      "menu": "motion blur",
+      "choices": [
+        ["on", "On (the game's own)"],
+        ["off", "Off (sharp motion)"]
+      ]
+    },
+    {
+      "name": "free_camera",
+      "label": "Free camera (experimental)",
+      "page": "Controls",
+      "default": "off",
+      "choices": [
+        ["off", "Off (the game's camera)"],
+        ["on", "On (right stick turns the camera)"]
+      ]
+    }
+  ],
+  "art": {
+    "title": ["GALERIANS", "ASH"],
+    "recomp": "large",
+    "colors": {
+      "background": "#200a1f",
+      "panel": "#2a0f2a",
+      "input": "#361637",
+      "white": "#f6ebf8",
+      "secondary": "#c0a5c6",
+      "accent": "#9564e1",
+      "action": "#ffbd55",
+      "action_pressed": "#eea240",
+      "action_hover": "#ffd17b",
+      "ink": "#211720",
+      "card_rule": "#55335e",
+      "frame_edge": "#532e56",
+      "field_edge": "#593660",
+      "sidebar_rule": "#4e2d53",
+      "logo_mark": "#f56064",
+      "footer": "#2c112d",
+      "footer_rule": "#523459",
+      "disabled_text": "#a589a8",
+      "disabled_accent": "#462b48",
+      "nav_current": "#3e1b4d",
+      "nav_pressed": "#472350",
+      "nav_hover": "#412047",
+      "nav_rest": "#361637",
+      "nav_rule": "#5d3f62",
+      "button_edge": "#5a3e61",
+      "hero_from": "#ff301033",
+      "hero_to": "#ff260b24",
+      "hero_dots": "#447e5991",
+      "hero_grid": "#4b5a2d6a",
+      "hero_rows": "#4a5a2d6a",
+      "halo": "#9253117d",
+      "halo_edge": "#002e0f34",
+      "ring": "#ac632e7c",
+      "ring_light": "#d29a68d7",
+      "ring_red": "#ebf55b5f",
+      "tick_major": "#a0805caa",
+      "tick_minor": "#46805caa",
+      "callout_line": "#b49f6ed3",
+      "callout_dot": "#fca983e2",
+      "callout_low": "#969d62b0",
+      "sidebar_from": "#ff37163c",
+      "sidebar_to": "#ff270d26",
+      "sidebar_corner": "#ff39173d",
+      "sidebar_stripes": "#6e60386c"
+    },
+    "emblem": {
+      "shapes": [
+        {
+          "color": "#ffecdefc",
+          "points": [[1, -23], [13, -3], [0, 0]]
+        },
+        {
+          "color": "#ff9564e1",
+          "points": [[13, -3], [-1, 23], [0, 0]]
+        },
+        {
+          "color": "#ff602296",
+          "points": [[-1, 23], [-13, 2], [0, 0]]
+        },
+        {
+          "color": "#ffc44678",
+          "points": [[-13, 2], [1, -23], [0, 0]]
+        }
+      ],
+      "lines": [
+        {
+          "color": "#d7f6ebf8",
+          "width": 0.35,
+          "points": [[1, -23], [0, 0]]
+        },
+        {
+          "color": "#b4f56064",
+          "width": 0.3,
+          "points": [[0, 0], [-1, 23]]
+        }
+      ]
+    },
+    "hero": {
+      "angle": 35,
+      "emblems": [[582, 268, 1.1, -18], [752, 196, 1.5, 12], [665, 221, 4.3, 0]],
+      "backdrop": []
+    },
+    "icon": [
+      {
+        "color": "#200a1f",
+        "points": [[3, 0], [63, 0], [63, 53], [53, 63], [0, 63], [0, 4]]
+      },
+      {
+        "color": "#361637",
+        "points": [[3, 0], [51, 0], [0, 52], [0, 4]]
+      },
+      {
+        "color": "#f56064",
+        "points": [[47, 4], [59, 4], [56, 7], [44, 7]]
+      },
+      {
+        "color": "#ecdefc",
+        "points": [[33, 8], [45, 29], [32, 32]]
+      },
+      {
+        "color": "#9564e1",
+        "points": [[45, 29], [31, 56], [32, 32]]
+      },
+      {
+        "color": "#602296",
+        "points": [[31, 56], [19, 34], [32, 32]]
+      },
+      {
+        "color": "#c44678",
+        "points": [[19, 34], [33, 8], [32, 32]]
+      }
+    ]
+  }
+}

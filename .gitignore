@@ -80,3 +80,4 @@ recomp_*.cpp
 /rebuild.sh
 # Maintainer and agent notes with local paths.
 /CLAUDE.md
+/.shared-*/

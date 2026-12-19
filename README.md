@@ -76,7 +76,7 @@ The compiler must be clang 17 or newer; Ubuntu 22.04 and Debian 12 need clang-18
 ./galerians-ash-recomp play
 ```
 
-Setup checks the disc as on Windows, lists any missing package with the command that installs it and builds the game. `./galerians-ash-recomp help` lists the other commands. The Linux program has not yet been tried with Galerians: Ash. HDR is not available on Linux.
+Setup checks the disc as on Windows, lists any missing package with the command that installs it and builds the game. `./galerians-ash-recomp help` lists the other commands. The Linux program was tried only under WSL2 on Windows 11 (Ubuntu 24.04, with its software Vulkan driver): it updated an installation that 0.1.1's launcher script had set up, built the game again from the disc image that installation kept, kept the memory card and `keys.ini`, and the game ran its first 600 pictures. HDR is not available on Linux.
 
 ### Updating
 
